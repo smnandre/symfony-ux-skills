@@ -1,12 +1,10 @@
 ---
 name: live-component
-description: 'Symfony UX LiveComponent for reactive server-rendered UI -- components that re-render via AJAX on user interaction, zero JavaScript required. Use when building live search, real-time filtering, dynamic forms, inline validation, dependent selects, auto-save, polling, deferred/lazy rendering, or any UI that updates itself based on user input. Code triggers: AsLiveComponent, LiveProp, LiveAction, data-model, data-loading, data-live-action-url, ComponentWithFormTrait, LiveListener, emit, defer, lazy, polling. Also trigger when the user asks "how to build a search that filters as I type", "how to validate a form in real-time", "how to make a reactive component in PHP", "how to build dependent selects", "how to defer component rendering", "how to communicate between components via emit", "how to bind a form to a LiveComponent". Do NOT trigger for static reusable UI without reactivity (use twig-component), pure client-side JS behavior (use stimulus), or page-level navigation (use turbo).'
+description: 'Symfony UX LiveComponent: live search, live filters, dependent selects and form validation as users type. Use for reactive PHP and Twig components, #[AsLiveComponent], LiveProp, LiveAction, data-model, loading states, emit/listen, lazy rendering and LiveResponse downloads.'
 license: MIT
 metadata:
-  author: Simon Andre
-  email: smn.andre@gmail.com
+  author: Simon André
   url: https://smnandre.dev
-  version: "1.2.0"
 ---
 
 # LiveComponent
@@ -15,9 +13,9 @@ TwigComponents that re-render dynamically via AJAX. Build reactive UIs in PHP + 
 
 ## When to Use LiveComponent
 
-Use LiveComponent when a component's output depends on user interaction -- search results that update as you type, forms with real-time validation, filters that refine a list, anything where the UI needs to change based on user input and that change requires server-side data or logic.
+Use LiveComponent when a component's output depends on user interaction: search results that update as you type, forms with real-time validation, filters that refine a list, anything where the UI needs to change based on user input and that change requires server-side data or logic.
 
-If the component never re-renders after initial load, use TwigComponent instead (less overhead, no AJAX). If the interaction is purely client-side (toggle, animation), use Stimulus instead.
+If the component never re-renders after initial load, use TwigComponent instead (lighter, rendered once). If the interaction is purely client-side (toggle, animation), use Stimulus instead.
 
 ## Installation
 
@@ -80,7 +78,7 @@ final class Counter
 </div>
 ```
 
-**Critical:** The root element must render `{{ attributes }}`. This injects the Stimulus `data-controller="live"` attribute that makes the whole system work. Without it, nothing re-renders.
+**Critical:** The root element must render `{{ attributes }}`. This injects the Stimulus `data-controller="live"` attribute that makes the whole system work: every re-render depends on it.
 
 ## LiveProp
 
@@ -114,7 +112,7 @@ public User $user;
 
 ### URL Binding
 
-Sync a prop to a URL query parameter -- enables bookmarkable/shareable state:
+Sync a prop to a URL query parameter: enables bookmarkable/shareable state:
 
 ```php
 #[LiveProp(writable: true, url: true)]
@@ -150,17 +148,17 @@ public function dehydrateStatus(Status $status): string
 
 ## Data Binding (data-model)
 
-Bind inputs to writable LiveProps. When the input changes, the component re-renders with the new value.
+Bind inputs to writable LiveProps. When the input changes, the component re-renders with the new value. For a filter bound to the URL, see the [live search example](references/patterns.md#live-search).
 
 ```twig
-{# Re-render on change (default) #}
+{# Re-render as the user types (default, debounced) #}
 <input type="text" data-model="search">
 
-{# Debounced -- wait 300ms after last keystroke #}
+{# Custom debounce -- wait 300ms after last keystroke #}
 <input type="text" data-model="debounce(300)|search">
 
-{# Only update on blur #}
-<input type="text" data-model="on(blur)|search">
+{# Only update on the "change" event (blur or Enter for text inputs) #}
+<input type="text" data-model="on(change)|search">
 
 {# Update model but don't re-render yet #}
 <input type="text" data-model="norender|search">
@@ -176,10 +174,10 @@ Bind inputs to writable LiveProps. When the input changes, the component re-rend
 
 ```twig
 {# Only re-render when input meets criteria #}
-<input data-model="minlength(3)|search">
-<input data-model="maxlength(100)|bio">
-<input data-model="min(0)|quantity">
-<input data-model="max(999)|price">
+<input data-model="min_length(3)|search">
+<input data-model="max_length(100)|bio">
+<input data-model="min_value(0)|quantity">
+<input data-model="max_value(999)|price">
 ```
 
 ## LiveAction
@@ -215,51 +213,34 @@ public function delete(#[LiveArg] int $id): void
 
 {# Form submit (prevent default) #}
 <form data-action="live#action:prevent" data-live-action-param="submit">
+
+{# Same thing with the helper #}
+<button {{ live_action('delete', {id: item.id}) }}>Delete</button>
+<button {{ live_action('save', {}, {debounce: 300}) }}>Save</button>
+
+{# Since Symfony UX 3.6+: spread it into a Twig component tag #}
+<twig:Button {{ ...live_action('save') }}>Save</twig:Button>
 ```
 
-## Search Example (Complete)
+### Downloads, Removal and Skipped Renders (LiveResponse)
+
+Since Symfony UX 3.5+, a `LiveAction` (or `LiveListener`) can return a `LiveResponse` instead of only re-rendering:
 
 ```php
-#[AsLiveComponent]
-final class ProductSearch
+use Symfony\UX\LiveComponent\LiveResponse;
+
+#[LiveAction]
+public function export(UrlGeneratorInterface $urlGenerator): LiveResponse
 {
-    use DefaultActionTrait;
-
-    #[LiveProp(writable: true, url: true)]
-    public string $query = '';
-
-    #[LiveProp(writable: true)]
-    public string $category = '';
-
-    public function __construct(
-        private readonly ProductRepository $products,
-    ) {}
-
-    public function getProducts(): array
-    {
-        return $this->products->search($this->query, $this->category);
-    }
+    // Preferred: the browser downloads from a route, natively and without buffering
+    return LiveResponse::downloadUrl($urlGenerator->generate('app_report_download'));
 }
+
 ```
 
-```twig
-<div {{ attributes }}>
-    <input type="search" data-model="debounce(300)|query" placeholder="Search...">
+`LiveResponse::downloadFile($content, 'report.csv', 'text/csv')` sends the content itself when no URL can serve it, and `LiveResponse::remove()` takes the component off the page (see [references/api.md](references/api.md#liveresponse)). Downloads keep the component state and re-render it. `remove()` disconnects the component; style `[data-live-removing]` to animate it out. Since Symfony UX 3.8+, `LiveResponse::noRender()` updates the state without rendering the template, for an action that changes nothing visible (mark as read, save a draft).
 
-    <select data-model="category">
-        <option value="">All Categories</option>
-        {% for cat in categories %}
-            <option value="{{ cat.id }}">{{ cat.name }}</option>
-        {% endfor %}
-    </select>
-
-    <div data-loading="addClass(opacity-50)">
-        {% for product in this.products %}
-            <div>{{ product.name }}</div>
-        {% endfor %}
-    </div>
-</div>
-```
+The default action and GET requests reject a `LiveResponse` with a `LogicException`: return it from a `LiveAction` or `LiveListener` called over POST.
 
 ## Loading States
 
@@ -275,7 +256,7 @@ Show visual feedback during AJAX re-renders:
 <div data-loading="hide">Content</div>
 
 {# Disable button while loading #}
-<button data-loading="attr(disabled)">Submit</button>
+<button data-loading="addAttribute(disabled)">Submit</button>
 
 {# Scoped to specific action or model #}
 <span data-loading="action(save)|show">Saving...</span>
@@ -285,11 +266,28 @@ Show visual feedback during AJAX re-renders:
 <span data-loading="delay(300)|show">Loading...</span>
 ```
 
+Since Symfony UX 3.1+, while a request is running, the root element also carries `aria-busy="true"`. Style it directly, and assistive technologies announce the busy region:
+
+```twig
+<div {{ attributes.defaults({class: 'aria-busy:opacity-50'}) }}>   {# Tailwind #}
+```
+
+```css
+[aria-busy="true"] { opacity: .5; pointer-events: none; }
+```
+
 ## Form Integration
 
 ```php
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
+use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent]
 final class RegistrationForm extends AbstractController
@@ -330,7 +328,7 @@ final class RegistrationForm extends AbstractController
     {{ form_row(form.email) }}
     {{ form_row(form.password) }}
 
-    <button type="submit" data-loading="attr(disabled)">Register</button>
+    <button type="submit" data-loading="addAttribute(disabled)">Register</button>
 
     {{ form_end(form) }}
 </div>
@@ -338,10 +336,10 @@ final class RegistrationForm extends AbstractController
 
 ### Real-time Validation
 
+`ComponentWithFormTrait` adds `data-model="on(change)|*"` to the `<form>` and validates each field once it changes, with zero extra markup. To validate while typing, override the modifier on the form:
+
 ```twig
-{{ form_row(form.email, {
-    attr: {'data-model': 'on(blur)|validatedFields'}
-}) }}
+{{ form_start(form, {attr: {'data-model': 'debounce(300)|*'}}) }}
 ```
 
 ## Component Communication
@@ -403,11 +401,12 @@ Auto-refresh a component on a timer:
 {# Default: every 2 seconds #}
 <div {{ attributes }} data-poll>
 
-{# Custom interval #}
-<div {{ attributes }} data-poll="delay(5000)">
+{# Custom interval: name $render explicitly #}
+<div {{ attributes }} data-poll="delay(5000)|$render">
 
-{# Call specific action on each poll #}
-<div {{ attributes }} data-poll="action(refresh)">
+{# Call a LiveAction on each poll #}
+<div {{ attributes }} data-poll="refresh">
+<div {{ attributes }} data-poll="delay(10000)|refresh">
 ```
 
 ## Lazy / Deferred Loading
@@ -423,6 +422,17 @@ Auto-refresh a component on a timer:
 <twig:HeavyComponent loading="lazy">
     <twig:block name="loadingContent"><div>Loading...</div></twig:block>
 </twig:HeavyComponent>
+
+{# Or a template #}
+<twig:HeavyComponent loading="defer" loading-template="spinner.html.twig" />
+```
+
+The component can also define its own placeholder with a `placeholder` macro in its template:
+
+```twig
+{% macro placeholder(props) %}
+    <div class="skeleton" style="height: {{ props.size * 4 }}rem"></div>
+{% endmacro %}
 ```
 
 ## Data Preservation
@@ -433,13 +443,15 @@ Auto-refresh a component on a timer:
     {# Third-party widget, contenteditable, etc. #}
 </div>
 
-{# Preserve specific attribute during DOM morph #}
-<input data-live-preserve="value">
+{# Give list items a stable identity for morphing #}
+{% for item in items %}
+    <li id="item-{{ item.id }}">{{ item.name }}</li>
+{% endfor %}
 ```
 
 ## Computed Properties
 
-Same as TwigComponent -- `getXxx()` methods are accessible as `this.xxx`. Use `computed.xxx` for caching within a single render cycle (avoids calling the method multiple times in a loop).
+Same as TwigComponent: `getXxx()` methods are accessible as `this.xxx`. Use `computed.xxx` for caching within a single render cycle (avoids calling the method multiple times in a loop).
 
 ```php
 public function getFilteredItems(): array
@@ -458,21 +470,29 @@ public function getFilteredItems(): array
 
 ## Key Principles
 
-**Every interaction is a server round-trip.** LiveComponent is not a client-side framework. Each re-render sends the full component state to the server, re-executes PHP, and morphs the DOM. For high-frequency interactions (drag-and-drop, real-time drawing), use Stimulus instead.
+**Every interaction is a server round-trip.** Rather than a client-side framework, LiveComponent is server-driven. Each re-render sends the full component state to the server, re-executes PHP, and morphs the DOM. For high-frequency interactions (drag-and-drop, real-time drawing), use Stimulus instead.
 
 **Keep components small.** Large components with many LiveProps and complex templates are slow to re-render. Split into smaller, focused components that communicate via emit/listen.
 
-**Use `norender` and `on(blur)` to reduce requests.** Not every keystroke needs a server call. Debounce text inputs, defer binding to blur events for fields that don't need instant feedback.
+**Use `norender` and `on(change)` to reduce requests.** Save server calls: debounce text inputs, and bind on `change` for fields where feedback can wait until the user leaves the field.
 
-**`{{ attributes }}` on root element is non-negotiable.** Without it, the live behavior Stimulus controller is never attached and nothing works.
+**`{{ attributes }}` on root element is non-negotiable.** It attaches the `live` Stimulus controller that drives the whole component.
 
 ## References
 
+- [Symfony UX package page](https://ux.symfony.com/live-component) ([Markdown summary](https://ux.symfony.com/live-component.md)) · [`symfony/ux-live-component` on Packagist](https://packagist.org/packages/symfony/ux-live-component).
+- Try the [live package search](https://ux.symfony.com/live-component#demo) or browse [all LiveComponent demos by topic](references/patterns.md#official-demos).
+- For LiveProps, live actions, forms and component lifecycle, see the [Symfony UX LiveComponent documentation](https://symfony.com/bundles/ux-live-component).
 - **Full API** (props, actions, forms, events, all options): [references/api.md](references/api.md)
 - **Patterns** (search, CRUD, modals, validation, real-world examples): [references/patterns.md](references/patterns.md)
 - **Gotchas** (props, hydration, performance, common mistakes): [references/gotchas.md](references/gotchas.md)
 
 ## See Also
 
-- **UX Map** provides `ComponentWithMapTrait` for reactive maps inside LiveComponents. The map automatically updates when LiveProps change.
-- **UX Icons** work inside LiveComponent templates with no special setup -- icons re-render on each server round-trip like any other Twig markup.
+- **twig-component**: props, blocks and attributes, the base every LiveComponent builds on
+- **ux-map**: `ComponentWithMapTrait` updates a map when LiveProps change
+- **ux-upload**: `ComponentWithUploadTrait` uploads files straight into the component, before any form submit
+- **ux-pagination**: `ComponentWithPaginationTrait` for reactive filtered lists
+- **ux-chartjs**: charts that update when the component re-renders
+- **ux-autocomplete**: autocomplete fields inside `ComponentWithFormTrait` forms
+- **ux-icons**: icons re-render with the component like any Twig markup
