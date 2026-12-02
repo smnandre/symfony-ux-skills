@@ -1,17 +1,15 @@
 ---
 name: stimulus
-description: 'Stimulus JS framework for Symfony UX -- client-side behavior via HTML data attributes, zero server round-trips. Use when creating controllers for DOM manipulation, handling click/input/submit events, managing targets and values, wiring outlets between controllers, wrapping third-party JS libraries, or building toggles, dropdowns, modals, tabs, clipboard interactions. Code triggers: data-controller, data-action, data-target, data-*-value, data-*-class, data-*-outlet, stimulusFetch lazy, connect(), disconnect(), static targets, static values. Also trigger when the user asks "how do I add a click handler", "how to toggle a class", "how to build a dropdown/modal/tabs", "how to wrap a JS library in Symfony", "add keyboard shortcuts", "lazy-load a controller", "listen to global events", "communicate between controllers". Do NOT trigger for partial page updates without JS (use turbo), server-rendered reactivity (use live-component), or reusable Twig templates (use twig-component).'
+description: 'Symfony UX Stimulus: JavaScript behavior for dropdowns, tabs, modals, clipboard buttons and third-party widgets. Use for StimulusBundle, data-controller, data-action, targets, values, outlets, lazy controllers and Twig stimulus_* helpers.'
 license: MIT
 metadata:
-  author: Simon Andre
-  email: smn.andre@gmail.com
+  author: Simon André
   url: https://smnandre.dev
-  version: "1.2.0"
 ---
 
 # Stimulus
 
-Modest JavaScript framework that connects JS objects to HTML via data attributes. Stimulus does not render HTML -- it augments server-rendered HTML with behavior.
+Modest JavaScript framework that connects JS objects to HTML via data attributes. Stimulus does not render HTML: it augments server-rendered HTML with behavior.
 
 The mental model: HTML is the source of truth, JavaScript controllers attach to elements, and data attributes are the wiring. No build step required with AssetMapper.
 
@@ -53,6 +51,8 @@ export default class extends Controller {
 ```
 
 File naming convention: `hello_controller.js` maps to `data-controller="hello"`. Subdirectories use `--` as separator: `components/modal_controller.js` maps to `data-controller="components--modal"`.
+
+If a controller reconnects during a Turbo visit or an event listener runs twice, check the [Turbo compatibility examples](references/gotchas.md#turbo-compatibility).
 
 ## HTML Wiring Examples
 
@@ -164,7 +164,7 @@ playNext() {
 
 ### Lazy Loading (Heavy Dependencies)
 
-Load controller JS only when the element appears in the viewport. Use for controllers with heavy dependencies (chart libs, editors, maps).
+Instead of on initial page load, load controller JS when a matching `data-controller` element appears on the page. Use for controllers with heavy dependencies (chart libs, editors, maps) used on a few pages.
 
 ```javascript
 /* stimulusFetch: 'lazy' */
@@ -173,16 +173,16 @@ import Chart from 'chart.js';
 
 export default class extends Controller {
     connect() {
-        // Chart.js is only loaded when this element enters the viewport
+        // Chart.js is only loaded once a matching element is on the page
     }
 }
 ```
 
-The `/* stimulusFetch: 'lazy' */` comment must be the very first line of the file.
+Place the comment at the top level of the file (before or after the imports). If a minifier strips comments, use the preserved form `/*! stimulusFetch: 'lazy' */`, detected since Symfony UX 3.3+. For third-party controllers, set `"fetch": "lazy"` in `assets/controllers.json`.
 
 ## Symfony / Twig Integration
 
-Raw data attributes are the recommended approach -- they work everywhere, are easy to read, and need no special helpers.
+Raw data attributes are the recommended approach: they need no helper, work everywhere and read easily.
 
 ```twig
 {# Raw attributes (preferred) #}
@@ -204,9 +204,53 @@ Twig helpers exist for complex cases or when generating attributes programmatica
 <button {{ stimulus_action('search', 'submit') }}>
 ```
 
+From PHP (form types, for instance), autowire `StimulusHelper` (since Symfony UX 3.5+):
+
+```php
+use Symfony\UX\StimulusBundle\Helper\StimulusHelper;
+
+public function __construct(private StimulusHelper $stimulusHelper) {}
+
+public function buildForm(FormBuilderInterface $builder, array $options): void
+{
+    $attributes = $this->stimulusHelper->createStimulusAttributes();
+    $attributes->addController('country-picker', ['locale' => 'fr']);
+    $attributes->addAction('country-picker', 'refresh', 'change');
+
+    $builder->add('country', CountryType::class, ['attr' => $attributes->toArray()]);
+}
+```
+
+### Asset Pipelines
+
+StimulusBundle works with three asset systems. Controllers live in `assets/controllers/`, UX package controllers are listed in `assets/controllers.json`:
+
+| Pipeline | Setup |
+|----------|-------|
+| AssetMapper (default) | Nothing to add: Flex wires `assets/stimulus_bootstrap.js` |
+| Webpack Encore | Install `@symfony/stimulus-bridge` yourself (`npm install --save-dev @symfony/stimulus-bridge`) |
+| Reprise (Vite / Rsbuild, experimental, since Symfony UX 3.3+) | Point the plugin at `controllers.json`, then start the app with `@symfony/reprise/stimulus` |
+
+```javascript
+// vite.config.js (Reprise)
+import { defineConfig } from 'vite';
+import Symfony from '@symfony/reprise/vite';
+
+export default defineConfig({
+    plugins: [Symfony({ stimulus: './assets/controllers.json' })],
+});
+```
+
+```javascript
+// assets/stimulus_bootstrap.js (Reprise)
+import { startStimulusApp } from '@symfony/reprise/stimulus';
+
+const app = startStimulusApp();
+```
+
 ## Key Principles
 
-**HTML drives, JS responds.** Controllers don't create markup -- they attach behavior to existing HTML. If you find yourself generating DOM in a controller, consider whether a TwigComponent or LiveComponent would be better.
+**HTML drives, JS responds.** Controllers don't create markup: they attach behavior to existing HTML. If you find yourself generating DOM in a controller, consider whether a TwigComponent or LiveComponent would be better.
 
 **One controller, one concern.** A dropdown controller handles dropdowns. A tooltip controller handles tooltips. Compose multiple controllers on the same element rather than building mega-controllers.
 
@@ -216,11 +260,18 @@ Twig helpers exist for complex cases or when generating attributes programmatica
 
 ## References
 
+- [Symfony UX package page](https://ux.symfony.com/stimulus) ([Markdown summary](https://ux.symfony.com/stimulus.md)) · [`symfony/stimulus-bundle` on Packagist](https://packagist.org/packages/symfony/stimulus-bundle).
+- See Stimulus in [a clipboard component](https://ux.symfony.com/toolkit/kits/common/components/clipboard), [a product form with a native dialog](https://ux.symfony.com/demos/live-component/product-form) and [automatic infinite scroll](https://ux.symfony.com/demos/live-component/infinite-scroll-2).
+- The [UX Inspector demo](https://ux.symfony.com/inspector#demo) shows controller instances, values, outlets and events.
+- For installation, asset pipelines and Twig helpers, see the [StimulusBundle documentation](https://symfony.com/bundles/StimulusBundle).
+- For browser-side controller APIs and lifecycle callbacks, see the [Stimulus reference](https://stimulus.hotwired.dev/reference/controllers).
 - **Full API** (lifecycle, targets, values, actions, classes, outlets): [references/api.md](references/api.md)
 - **Patterns** (debounce, fetch, modals, forms, etc.): [references/patterns.md](references/patterns.md)
 - **Gotchas** (common mistakes, debugging, Turbo compatibility): [references/gotchas.md](references/gotchas.md)
 
 ## See Also
 
-- **UX Map** dispatches Stimulus-compatible events (`ux:map:connect`, `ux:map:marker:after-create`, etc.) on the map container element. Use a custom Stimulus controller to extend map behavior.
-- **UX Icons** are pure SVG and need no Stimulus integration, but you can use Stimulus to dynamically swap icon names via value changes.
+- **live-component**: server-driven reactivity when the state lives in PHP
+- **ux-map**, **ux-chartjs**, **ux-notify**: their controllers dispatch `ux:map:*`, `chartjs:*` and `notify:*` events to extend in your own controllers
+- **ux-router**, **ux-translator**: `path()` and `trans()` inside controllers
+- **ux-toolkit**: ready-made controllers installed with `ux:install`

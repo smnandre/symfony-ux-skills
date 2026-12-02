@@ -2,6 +2,21 @@
 
 Common controller patterns for real-world use cases.
 
+## Contents
+
+- [Debounced Search](#debounced-search)
+- [Loading State](#loading-state)
+- [Toggle / Disclosure](#toggle--disclosure)
+- [Modal / Dialog](#modal--dialog)
+- [Dropdown](#dropdown)
+- [Tabs](#tabs)
+- [Form Validation](#form-validation)
+- [Clipboard Copy](#clipboard-copy)
+- [Auto-Submit Form](#auto-submit-form)
+- [Character Counter](#character-counter)
+- [Infinite Scroll](#infinite-scroll)
+- [Sortable List](#sortable-list)
+
 ---
 
 ## Debounced Search

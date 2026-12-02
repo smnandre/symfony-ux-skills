@@ -2,6 +2,18 @@
 
 Common mistakes, pitfalls, and debugging strategies.
 
+## Contents
+
+- [Naming Mistakes](#naming-mistakes)
+- [Scope Issues](#scope-issues)
+- [Lifecycle Timing](#lifecycle-timing)
+- [Value Gotchas](#value-gotchas)
+- [Action Gotchas](#action-gotchas)
+- [Turbo Compatibility](#turbo-compatibility)
+- [Debugging Tips](#debugging-tips)
+- [Performance Tips](#performance-tips)
+- [Third-Party Libraries](#third-party-libraries)
+
 ---
 
 ## Naming Mistakes
@@ -9,14 +21,14 @@ Common mistakes, pitfalls, and debugging strategies.
 ### Controller Name Mismatch
 
 ```javascript
-// File: assets/controllers/userProfile_controller.js  ❌ Wrong
-// File: assets/controllers/user_profile_controller.js ✅ Correct
+// File: assets/controllers/userProfile_controller.js  WRONG
+// File: assets/controllers/user_profile_controller.js RIGHT
 ```
 
 ```html
 <!-- data-controller must match file name (underscores become dashes) -->
-<div data-controller="userProfile">  ❌ Wrong
-<div data-controller="user-profile"> ✅ Correct
+<div data-controller="userProfile">  WRONG
+<div data-controller="user-profile"> RIGHT
 ```
 
 ### Target Name Case
@@ -27,8 +39,8 @@ static targets = ['errorMessage']  // camelCase in JS
 
 ```html
 <!-- camelCase preserved in HTML -->
-<span data-search-target="errorMessage">   ✅ Correct
-<span data-search-target="error-message">  ❌ Wrong
+<span data-search-target="errorMessage">   RIGHT
+<span data-search-target="error-message">  WRONG
 ```
 
 ### Value Name Case
@@ -39,8 +51,8 @@ static values = { apiUrl: String }  // camelCase in JS
 
 ```html
 <!-- kebab-case in HTML -->
-<div data-search-api-url-value="/api">  ✅ Correct
-<div data-search-apiUrl-value="/api">   ❌ Wrong
+<div data-search-api-url-value="/api">  RIGHT
+<div data-search-apiUrl-value="/api">   WRONG
 ```
 
 ---
@@ -51,9 +63,9 @@ static values = { apiUrl: String }  // camelCase in JS
 
 ```html
 <div data-controller="tabs">
-    <button data-tabs-target="tab">Tab 1</button>  ✅ Inside scope
+    <button data-tabs-target="tab">Tab 1</button>  RIGHT: Inside scope
 </div>
-<div data-tabs-target="panel">Content</div>  ❌ Outside scope - won't work
+<div data-tabs-target="panel">Content</div>  WRONG: Outside scope - won't work
 ```
 
 ### Nested Controller Confusion
@@ -61,8 +73,8 @@ static values = { apiUrl: String }  // camelCase in JS
 ```html
 <div data-controller="parent">
     <div data-controller="child">
-        <span data-parent-target="item">  ❌ Child blocks parent's access
-        <span data-child-target="item">   ✅ Correct scope
+        <span data-parent-target="item">  WRONG: Child blocks parent's access
+        <span data-child-target="item">   RIGHT scope
     </div>
 </div>
 ```
@@ -80,11 +92,11 @@ export default class extends Controller {
     static targets = ['output'];
 
     initialize() {
-        this.outputTarget.textContent = 'Hello';  ❌ Targets not ready
+        this.outputTarget.textContent = 'Hello';  WRONG: Targets not ready
     }
 
     connect() {
-        this.outputTarget.textContent = 'Hello';  ✅ Targets available
+        this.outputTarget.textContent = 'Hello';  RIGHT: Targets available
     }
 }
 ```
@@ -95,14 +107,14 @@ export default class extends Controller {
 export default class extends Controller {
     connect() {
         this.interval = setInterval(() => this.tick(), 1000);
-        window.addEventListener('resize', this.handleResize);  ❌ Leaks
+        window.addEventListener('resize', this.handleResize);  WRONG: Leaks
     }
 
     // Missing disconnect() - causes memory leaks with Turbo!
 
     disconnect() {
         clearInterval(this.interval);
-        window.removeEventListener('resize', this.handleResize);  ✅
+        window.removeEventListener('resize', this.handleResize);  RIGHT
     }
 }
 ```
@@ -112,10 +124,10 @@ export default class extends Controller {
 ```javascript
 export default class extends Controller {
     connect() {
-        // ❌ Wrong - `this` will be wrong when called
+        // WRONG - `this` will be wrong when called
         window.addEventListener('resize', this.handleResize);
         
-        // ✅ Correct - bind or use arrow function
+        // RIGHT - bind or use arrow function
         this.boundResize = this.handleResize.bind(this);
         window.addEventListener('resize', this.boundResize);
     }
@@ -148,21 +160,21 @@ static values = {
 ### Boolean Values
 
 ```html
-<div data-toggle-enabled-value="true">   ✅ Works
-<div data-toggle-enabled-value="false">  ✅ Works
-<div data-toggle-enabled-value="">       ❌ Empty string, not false
+<div data-toggle-enabled-value="true">   RIGHT: Works
+<div data-toggle-enabled-value="false">  RIGHT: Works
+<div data-toggle-enabled-value="">       WRONG: Empty string, not false
 <div>                                    <!-- Missing = uses default -->
 ```
 
 ### Array/Object Values Need Valid JSON
 
 ```html
-<div data-chart-data-value='[1,2,3]'>           ✅ Valid JSON
-<div data-chart-data-value="[1,2,3]">           ✅ Also works
-<div data-chart-data-value='{"a": 1}'>          ✅ Valid JSON
-<div data-chart-data-value='{a: 1}'>            ❌ Invalid JSON
-<div data-chart-data-value="{{ data }}">        ❌ May produce invalid JSON
-<div data-chart-data-value="{{ data|json_encode|e('html_attr') }}">  ✅ Twig
+<div data-chart-data-value='[1,2,3]'>           RIGHT: Valid JSON
+<div data-chart-data-value="[1,2,3]">           RIGHT: Also works
+<div data-chart-data-value='{"a": 1}'>          RIGHT: Valid JSON
+<div data-chart-data-value='{a: 1}'>            WRONG: Invalid JSON
+<div data-chart-data-value="{{ data }}">        WRONG: May produce invalid JSON
+<div data-chart-data-value="{{ data|json_encode|e('html_attr') }}">  RIGHT: Twig
 ```
 
 ### Value Changed Fires on Connect
@@ -181,12 +193,12 @@ countValueChanged(value, previousValue) {
 ### Forgetting Event Parameter
 
 ```javascript
-// ❌ Can't access event
+// WRONG: Can't access event
 submit() {
     // event is undefined
 }
 
-// ✅ Correct
+// RIGHT
 submit(event) {
     event.preventDefault();
 }
@@ -212,10 +224,10 @@ delete(event) {
 ### Default Events Don't Work Everywhere
 
 ```html
-<!-- ❌ div has no default event -->
+<!-- WRONG: div has no default event -->
 <div data-action="myController#click">
 
-<!-- ✅ Specify event explicitly -->
+<!-- RIGHT: Specify event explicitly -->
 <div data-action="click->myController#click">
 ```
 
@@ -265,11 +277,13 @@ itemTargetConnected(element) {
 
 ### Enable Debug Mode
 
-```javascript
-// assets/bootstrap.js
-import { Application } from '@hotwired/stimulus';
+With AssetMapper, debug mode is enabled automatically when the Symfony app runs in debug mode. To force it:
 
-const app = Application.start();
+```javascript
+// assets/stimulus_bootstrap.js
+import { startStimulusApp } from '@symfony/stimulus-bundle';
+
+const app = startStimulusApp();
 app.debug = true;  // Logs lifecycle events to console
 ```
 
@@ -363,12 +377,12 @@ disconnect() {
 ### Avoid Querying DOM in Loops
 
 ```javascript
-// ❌ Slow
+// WRONG: Slow
 items.forEach(item => {
     document.querySelector(`[data-id="${item.id}"]`).classList.add('active');
 });
 
-// ✅ Better - use targets
+// RIGHT: Better - use targets
 this.itemTargets.forEach(target => {
     target.classList.add('active');
 });

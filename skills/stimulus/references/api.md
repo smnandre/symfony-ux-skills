@@ -1,6 +1,6 @@
 # Stimulus API Reference
 
-## Table of Contents
+## Contents
 
 - [Lifecycle Callbacks](#lifecycle-callbacks)
 - [Targets](#targets)
