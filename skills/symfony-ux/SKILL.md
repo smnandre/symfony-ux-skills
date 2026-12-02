@@ -1,353 +1,70 @@
 ---
 name: symfony-ux
-description: Symfony UX frontend stack -- decision tree and orchestrator for choosing between Stimulus, Turbo, TwigComponent, LiveComponent, UX Icons, and UX Map. Use when the user is unsure which tool fits, wants to combine multiple UX packages, or asks a general frontend architecture question in Symfony. Also trigger when the user asks "which UX package should I use", "how to make this interactive", "should I use Stimulus or LiveComponent", "how to structure my Symfony frontend", "what is the difference between Turbo and LiveComponent", "should this be a Frame or a LiveComponent", "how do these UX packages work together", "what is the Symfony way to do frontend". Do NOT trigger when the user clearly names a specific tool (stimulus, turbo, twig-component, live-component, ux-icons, ux-map) -- defer to the specialized skill instead.
+description: 'Symfony UX: choose and combine packages for a Symfony frontend. Use when deciding between Stimulus, Turbo, TwigComponent and LiveComponent, or fitting several Symfony UX packages into the same feature. Prefer the dedicated skill for a task that fits one package.'
 license: MIT
 metadata:
-  author: Simon Andre
-  email: smn.andre@gmail.com
+  author: Simon André
   url: https://smnandre.dev
-  version: "1.2.0"
 ---
 
 # Symfony UX
 
-Modern frontend stack for Symfony. Build reactive UIs with minimal JavaScript using server-rendered HTML.
+Choose the smallest tool that fits the interaction. Start with a Symfony controller, form and Twig template. Add browser-side behavior, a partial page response or a reactive component when the task calls for it.
 
-Symfony UX follows a progressive enhancement philosophy: start with plain HTML, add interactivity only where needed, and prefer server-side rendering over client-side JavaScript. Each tool solves a specific problem -- pick the simplest one that fits.
+## Check the project
 
-## Decision Tree: Which Tool?
+These skills target Symfony UX 3.x. Before recommending an API in an existing project, check the relevant package version in `composer.lock` or run `composer show --locked symfony/<package>`. Use `symfony/stimulus-bundle` for Stimulus. Check the dedicated skill for the minimum version of the feature.
 
-```
-Need frontend interactivity?
-|
-+-- Pure JavaScript behavior (no server)?
-|   -> Stimulus
-|      (DOM manipulation, event handling, third-party libs)
-|
-+-- Navigation / partial page updates?
-|   -> Turbo
-|      +-- Full page AJAX        -> Turbo Drive (automatic, zero config)
-|      +-- Single section update  -> Turbo Frame
-|      +-- Multiple sections      -> Turbo Stream
-|
-+-- Reusable UI component?
-|   |
-|   +-- Static (no live updates)?
-|   |   -> TwigComponent
-|   |      (props, blocks, computed properties)
-|   |
-|   +-- Dynamic (re-renders on interaction)?
-|       -> LiveComponent
-|          (data binding, actions, forms, real-time validation)
-|
-+-- Need icons?
-|   -> UX Icons
-|      (inline SVG from 200+ Iconify sets or local files)
-|
-+-- Need an interactive map?
-|   -> UX Map
-|      (Leaflet or Google Maps, markers, polygons, circles)
-|
-+-- Real-time (WebSocket/SSE)?
-    -> Turbo Stream + Mercure
-```
+Use the API supported by the project. If a feature requires a newer package, state the minimum version and offer an approach compatible with the installed version where possible. Check how the project loads assets before suggesting setup commands.
 
-The tools compose naturally. A typical page uses Turbo Drive for navigation, Turbo Frames for partial sections, TwigComponents for reusable UI elements, LiveComponents for reactive forms/search, and Stimulus for client-side behavior that doesn't need a server round-trip.
+If the current documentation differs from the installed package, use the installed source to verify signatures and defaults. For changes in the 3.8.1 release, see the [Symfony UX 3.8.1 release notes](https://github.com/symfony/ux/releases/tag/v3.8.1).
 
-## Quick Comparison
+## Choose a package
 
-| Feature | Stimulus | Turbo | TwigComponent | LiveComponent |
-|---------|----------|-------|---------------|---------------|
-| JavaScript required | Yes (minimal) | No | No | No |
-| Server re-render | No | Yes (page/frame) | No | Yes (AJAX) |
-| State management | JS only | URL/Server | Props (immutable) | LiveProp (mutable) |
-| Two-way binding | Manual | No | No | data-model |
-| Real-time capable | Manual | Yes (Streams+Mercure) | No | Yes (polling/emit) |
-| Lazy loading | Yes (stimulusFetch) | Yes (lazy frames) | No | Yes (defer/lazy) |
+| Task | Start with |
+|------|------------|
+| Toggle, tabs, clipboard, or a browser library | Stimulus |
+| Speed up normal links and forms | Turbo Drive |
+| Replace a self-contained region after navigation or form submission | Turbo Frames |
+| Update several targets from one response | Turbo Streams |
+| Push updates to other clients | Turbo Streams with Mercure |
+| Share server-rendered markup with props and slots | TwigComponent |
+| Re-render server-owned state as users type or change inputs | LiveComponent |
 
-**UX Icons** and **UX Map** are utility packages that complement the tools above. Icons provides inline SVG rendering (local files + 200,000+ Iconify icons). Map provides interactive maps (Leaflet or Google Maps) with PHP-first configuration. Both work inside TwigComponents, LiveComponents, and Turbo Frames. Map also has a dedicated `ComponentWithMapTrait` for reactive maps in LiveComponents.
-
-## Installation
-
-```bash
-# All core packages
-composer require symfony/ux-turbo symfony/stimulus-bundle \
-    symfony/ux-twig-component symfony/ux-live-component
-
-# Individual
-composer require symfony/stimulus-bundle      # Stimulus
-composer require symfony/ux-turbo             # Turbo
-composer require symfony/ux-twig-component    # TwigComponent
-composer require symfony/ux-live-component    # LiveComponent (includes TwigComponent)
-composer require symfony/ux-icons             # UX Icons
-composer require symfony/ux-map               # UX Map (then add a renderer below)
-composer require symfony/ux-leaflet-map       # Leaflet renderer (free)
-composer require symfony/ux-google-map        # Google Maps renderer (requires API key)
-```
-
-## Common Patterns
-
-### Pattern 1: Static Component (TwigComponent)
-
-Reusable UI with no interactivity. Use for buttons, cards, alerts, badges.
-
-```php
-#[AsTwigComponent]
-final class Alert
-{
-    public string $type = 'info';
-    public string $message;
-}
-```
-
-```twig
-{# templates/components/Alert.html.twig #}
-<div class="alert alert-{{ type }}" {{ attributes }}>
-    {{ message }}
-</div>
-```
-
-```twig
-<twig:Alert type="success" message="Saved!" />
-```
-
-### Pattern 2: Component + JS Behavior (TwigComponent + Stimulus)
-
-Server-rendered component with client-side interactivity. Use when the interaction is purely cosmetic (toggling, animations, third-party JS libs) and doesn't need server data.
-
-```php
-#[AsTwigComponent]
-final class Dropdown
-{
-    public string $label;
-}
-```
-
-```twig
-{# templates/components/Dropdown.html.twig #}
-<div data-controller="dropdown" {{ attributes }}>
-    <button data-action="click->dropdown#toggle">{{ label }}</button>
-    <div data-dropdown-target="menu" hidden>
-        {% block content %}{% endblock %}
-    </div>
-</div>
-```
-
-### Pattern 3: Server-Reactive Component (LiveComponent)
-
-Component that re-renders via AJAX on user input. Use for search boxes, filters, forms with real-time validation, anything that needs server data on every interaction.
-
-```php
-#[AsLiveComponent]
-final class SearchBox
-{
-    use DefaultActionTrait;
-
-    #[LiveProp(writable: true, url: true)]
-    public string $query = '';
-
-    public function __construct(
-        private readonly ProductRepository $products,
-    ) {}
-
-    public function getResults(): array
-    {
-        return $this->products->search($this->query);
-    }
-}
-```
-
-```twig
-<div {{ attributes }}>
-    <input data-model="debounce(300)|query" placeholder="Search...">
-    <div data-loading="addClass(opacity-50)">
-        {% for item in this.results %}
-            <div>{{ item.name }}</div>
-        {% endfor %}
-    </div>
-</div>
-```
-
-### Pattern 4: Frame-Based Navigation (Turbo Frame)
-
-Partial page updates without full reload. Use for pagination, inline editing, tabbed content, modals loaded from server.
-
-```twig
-<turbo-frame id="product-list">
-    {% for product in products %}
-        <a href="{{ path('product_show', {id: product.id}) }}">
-            {{ product.name }}
-        </a>
-    {% endfor %}
-</turbo-frame>
-```
-
-### Pattern 5: Multi-Section Update (Turbo Stream)
-
-Update multiple page areas from a single server response. Use after form submissions that affect several parts of the page.
-
-```php
-#[Route('/comments', methods: ['POST'])]
-public function create(Request $request): Response
-{
-    // ... save comment
-
-    $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
-    return $this->render('comment/create.stream.html.twig', [
-        'comment' => $comment,
-        'count' => $count,
-    ]);
-}
-```
-
-```twig
-{# create.stream.html.twig #}
-<turbo-stream action="append" target="comments">
-    <template>{{ include('comment/_comment.html.twig') }}</template>
-</turbo-stream>
-<turbo-stream action="update" target="comment-count">
-    <template>{{ count }}</template>
-</turbo-stream>
-```
-
-You can also use the Twig component syntax:
-
-```twig
-<twig:Turbo:Stream:Append target="#comments">
-    {{ include('comment/_comment.html.twig') }}
-</twig:Turbo:Stream:Append>
-```
-
-### Pattern 6: LiveComponent Inside Turbo Frame
-
-Combine for complex UIs -- the frame scopes navigation, the LiveComponent handles reactivity within that scope.
-
-```twig
-<turbo-frame id="search-section">
-    <twig:ProductSearch />
-</turbo-frame>
-```
-
-### Pattern 7: Real-Time Updates (Mercure + Turbo Stream)
-
-Broadcast server-side events to all connected browsers via SSE. Requires `symfony/mercure-bundle`, a Mercure hub and a Doctrine entity.
-
-```php
-// src/Entity/Message.php
-namespace App\Entity;
-
-use Symfony\UX\Turbo\Attribute\Broadcast;
-
-#[Broadcast]
-class Message
-{
-    // Entity changes broadcast automatically
-}
-```
-
-Since Symfony UX 3.1+, subscribe with `<twig:Turbo:Stream:From>` (requires `symfony/ux-twig-component`):
-
-```twig
-<twig:Turbo:Stream:From topics="App\\Entity\\Message" />
-<div id="messages">...</div>
-```
-
-Each change renders `templates/broadcast/Message.stream.html.twig`, with `create`, `update` and `remove` blocks (see the turbo skill).
-
-## When to Use What
-
-**Stimulus** -- Adding JS behavior to existing HTML, integrating third-party libraries (charts, datepickers, maps), client-only interactions (toggles, tabs, clipboard), anything where you need full control over JavaScript execution.
-
-**Turbo Drive** -- SPA-like navigation. Automatic, zero config. Just install and all links/forms become AJAX. Opt out selectively with `data-turbo="false"`.
-
-**Turbo Frames** -- Loading or updating a single page section: inline editing, pagination within a section, modal content loading, lazy-loaded sidebar.
-
-**Turbo Streams** -- Updating multiple page sections at once, real-time broadcasts (with Mercure), flash messages after form submit, delete confirmations that update a list and a counter.
-
-**TwigComponent** -- Reusable UI elements (buttons, cards, alerts, form widgets), consistent styling and markup, no server interaction needed after initial render, component composition and nesting.
-
-**LiveComponent** -- Forms with real-time validation, search with live results, data binding (like Vue/React but server-rendered), any component whose state changes based on user interaction, when you want to avoid writing JavaScript entirely.
-
-**UX Icons** -- Rendering SVG icons in templates. Supports 200+ Iconify icon sets (Lucide, Tabler, Heroicons, MDI...) and local SVG files. Icons are inlined as `<svg>` -- no icon fonts, no runtime HTTP requests. Use `<twig:ux:icon name="lucide:check" />`.
-
-**UX Map** -- Displaying interactive maps with markers, polygons, polylines, circles, and info windows. Build the map in PHP (`new Map()`), render in Twig (`ux_map(map)`). Supports Leaflet (free) and Google Maps. Works inside LiveComponents via `ComponentWithMapTrait` for reactive maps.
-
-## Combining Tools
-
-```
-+-----------------------------------------------------+
-|                     Page                            |
-|  +------------------------------------------------+ |
-|  | Turbo Drive (automatic full-page AJAX)         | |
-|  |  +------------------------------------------+  | |
-|  |  | Turbo Frame (partial section)            |  | |
-|  |  |  +------------------------------------+  |  | |
-|  |  |  | LiveComponent (reactive)           |  |  | |
-|  |  |  |  +------------------------------+  |  |  | |
-|  |  |  |  | TwigComponent (static)       |  |  |  | |
-|  |  |  |  |  + Stimulus (JS behavior)    |  |  |  | |
-|  |  |  |  +------------------------------+  |  |  | |
-|  |  |  +------------------------------------+  |  | |
-|  |  +------------------------------------------+  | |
-|  +------------------------------------------------+ |
-+-----------------------------------------------------+
-```
-
-## File Structure
-
-```
-src/
-  Twig/
-    Components/
-      Alert.php              # TwigComponent
-      Button.php             # TwigComponent
-      SearchBox.php          # LiveComponent
-      ProductForm.php        # LiveComponent
-
-templates/
-  components/
-    Alert.html.twig
-    Button.html.twig
-    SearchBox.html.twig
-    ProductForm.html.twig
-
-assets/
-  controllers/
-    dropdown_controller.js   # Stimulus
-    modal_controller.js      # Stimulus
-    chart_controller.js      # Stimulus
-  icons/
-    close.svg                # UX Icons (local)
-    header/
-      logo.svg               # UX Icons (namespaced: header:logo)
-```
-
-## Anti-Patterns to Avoid
-
-**Don't use LiveComponent for static content.** If a component never re-renders after initial load, use TwigComponent instead -- LiveComponent adds unnecessary overhead (AJAX requests, state serialization).
-
-**Don't use Turbo Streams when a Frame is enough.** If you're only updating one section of the page, a Turbo Frame is simpler and requires no special response format.
-
-**Don't reach for Stimulus when Turbo handles it.** Before writing a Stimulus controller for a link or form interaction, check if Turbo Drive/Frames already handle it.
-
-**Don't fight Turbo Drive.** If a link or form behaves oddly with Turbo, the fix is usually to ensure the server returns a proper full HTML page, not to disable Turbo.
-
-## Anti-Patterns for Icons and Map
-
-**Don't use icon fonts when UX Icons is available.** Inline SVG is more accessible, stylable, and doesn't require extra HTTP requests.
-
-**Don't hardcode map center/zoom when you have markers.** Use `fitBoundsToMarkers()` to auto-fit the viewport.
-
-**Don't forget explicit height on map containers.** Without it, the `<div>` collapses to 0px and the map is invisible.
-
-**Don't deploy with on-demand icons enabled.** Run `php bin/console ux:icons:lock` before deploying to avoid runtime HTTP requests to the Iconify API.
+For a specialized job, load the matching skill and read the reference that addresses the requested integration or failure mode.
 
 ## Related Skills
 
-For detailed documentation on each tool, read the dedicated skill:
-- **Stimulus**: Controllers, targets, values, actions, outlets, lazy loading
-- **Turbo**: Drive, Frames, Streams, Mercure integration, `<twig:Turbo:Stream:*>` components
-- **TwigComponent**: Props, blocks, computed properties, anonymous components, attributes
-- **LiveComponent**: LiveProp, LiveAction, data-model, forms, emit/listen, polling, defer/lazy
-- **UX Icons**: Iconify on-demand, local SVG, icon sets, aliases, `ux:icons:lock` CLI
-- **UX Map**: Leaflet/Google Maps, markers, polygons, polylines, circles, `ComponentWithMapTrait`
+- **stimulus**: browser behavior and third-party JavaScript libraries.
+- **turbo**: Drive, Frames, Streams and Mercure.
+- **twig-component**: reusable Twig UI with props, blocks and attributes.
+- **live-component**: server-reactive state, forms, validation and actions.
+- **ux-icons**: inline SVG icons, Iconify and offline deployment.
+- **ux-map**: Leaflet or Google Maps, markers and viewport fitting.
+- **ux-autocomplete**: searchable Symfony form choices and Ajax suggestions.
+- **ux-upload**: background, chunked and resumable Symfony form uploads.
+- **ux-translator**: Symfony translations, ICU and plurals in JavaScript.
+- **ux-pagination**: offset, lookahead and cursor pagination.
+- **ux-image**: responsive Twig images backed by an image provider.
+- **ux-css**: token-based atomic CSS generated from Twig.
+- **ux-calendar-link**: add-to-calendar links, recurrence and reminders.
+- **ux-router**: Symfony route URLs and types in JavaScript.
+- **ux-inspector**: inspect Symfony UX components in the browser during development.
+- **ux-chartjs**: Chart.js charts built in PHP.
+- **ux-notify**: browser desktop notifications delivered via Mercure.
+- **ux-native**: Hotwire Native app integration, navigation and bridge controllers.
+- **ux-toolkit**: copy and customize ready-made Twig components.
+
+## Example: filters, results and a reusable product card
+
+For a catalogue with GET filters and pagination links, use a Turbo Frame around the results. Return the same frame ID for the full page and the filtered response. Render each product with a TwigComponent and use Stimulus for local behavior on the card, such as opening a details menu.
+
+If the results must update as users type or the choices depend on live server state, use LiveComponent for the filters and results instead. Keep the card in TwigComponent so the rendering can be reused.
+
+## References
+
+- For the full bundle list, see the [Symfony UX package catalog](https://ux.symfony.com/packages) ([Markdown](https://ux.symfony.com/packages.md)).
+- For interactive examples and their source code, see the [Symfony UX demo catalog](https://ux.symfony.com/demos) ([Markdown index](https://ux.symfony.com/demos.md)).
+- For framework-level asset pipeline setup, see the [Symfony frontend documentation](https://symfony.com/doc/current/frontend.html).
+- For the official package manuals, see the [Symfony UX documentation directory](https://ux.symfony.com/documentation.md).
+- Use [llms.txt](https://ux.symfony.com/llms.txt) to find package summaries, demo listings and Toolkit recipes in Markdown. [llms-full.txt](https://ux.symfony.com/llms-full.txt) bundles the site's Markdown pages.
