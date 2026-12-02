@@ -1,0 +1,69 @@
+{
+  "name": "symfony-ux-skills",
+  "description": "AI agent skills for the Symfony UX 3.x frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent and the UX packages (Icons, Map, Autocomplete, Upload, Translator, Pagination, Image, CSS, CalendarLink, Router, Inspector, Chart.js, Notify, Native, Toolkit).",
+  "author": {
+    "name": "Simon André",
+    "url": "https://smnandre.dev"
+  },
+  "homepage": "https://github.com/smnandre/symfony-ux-skills",
+  "repository": "https://github.com/smnandre/symfony-ux-skills",
+  "license": "MIT",
+  "keywords": [
+    "symfony",
+    "php",
+    "twig",
+    "ux",
+    "stimulus",
+    "turbo",
+    "twig-component",
+    "live-component",
+    "ux-icons",
+    "ux-map",
+    "ux-autocomplete",
+    "ux-upload",
+    "ux-translator",
+    "ux-pagination",
+    "ux-image",
+    "ux-css",
+    "ux-calendar-link",
+    "ux-router",
+    "ux-inspector",
+    "ux-chartjs",
+    "ux-notify",
+    "ux-native",
+    "ux-toolkit",
+    "iconify",
+    "leaflet",
+    "google-maps",
+    "symfony-ux",
+    "hotwire",
+    "mercure",
+    "doctrine",
+    "agent-skills",
+    "chart.js",
+    "hotwire-native",
+    "shadcn",
+    "tailwind"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Symfony UX Skills",
+    "shortDescription": "Build Symfony UX frontends",
+    "longDescription": "Build Symfony frontends the Symfony UX 3.x way: Stimulus controllers, Turbo Drive, Frames and Streams, TwigComponent and LiveComponent, plus Icons, Map, Autocomplete, Upload, Translator, Pagination, Image, CSS, CalendarLink, Router, Inspector, Chart.js, Notify, Native and the Toolkit.",
+    "developerName": "Simon André",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Make this product list filter as I type, without writing JavaScript.",
+      "Submit this form inside a Turbo Frame instead of reloading the page.",
+      "Turn this Twig partial into a reusable component."
+    ],
+    "websiteURL": "https://github.com/smnandre/symfony-ux-skills",
+    "logo": "./.claude-plugin/icon.png",
+    "composerIcon": "./.claude-plugin/icon.png"
+  }
+}
