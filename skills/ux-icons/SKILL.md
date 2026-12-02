@@ -1,17 +1,15 @@
 ---
 name: ux-icons
-description: 'Symfony UX Icons for rendering SVG icons in Twig templates. Supports 200,000+ Iconify icons (Lucide, Heroicons, Tabler, Material Design, etc.), local SVG files, and custom icon sets with aliases. Use when displaying icons, configuring icon defaults, importing or locking on-demand icons, creating icon aliases, or styling SVG icons with CSS. Code triggers: <twig:ux:icon />, ux_icon(), UX_ICONS_DEFAULT_ICON_ATTRIBUTES, icon.yaml, icons/, iconify:, lucide:, heroicons:, tabler:, mdi:, bin/console ux:icons:lock, bin/console ux:icons:import. Also trigger when the user asks "how to add an icon", "how to use Lucide/Heroicons/Tabler icons", "how to render an SVG icon in Twig", "how to lock icons for production", "how to create icon aliases", "how to style an icon", "icon not found", "icon not rendering". Do NOT trigger for interactive maps (use ux-map) or general Twig components (use twig-component).'
+description: 'Symfony UX Icons: inline SVG icons, Lucide, Heroicons and other Iconify sets in Twig. Use for ux_icon(), twig:ux:icon, local SVGs, aliases, accessible icon labels, ux:icons:lock, auto_lock and offline deployment.'
 license: MIT
 metadata:
-  author: Simon Andre
-  email: smn.andre@gmail.com
+  author: Simon André
   url: https://smnandre.dev
-  version: "1.2.0"
 ---
 
 # UX Icons
 
-Render local and remote SVG icons in Twig templates. Icons can come from local files, Iconify.design (200+ icon sets, 200,000+ icons), or custom icon sets. Icons are inlined as `<svg>` elements -- no icon fonts, no external requests at runtime.
+Render SVG icons from local files, custom sets or Iconify. Symfony embeds the SVG in the HTML, so the browser needs no separate icon request. When on-demand lookup is enabled, the server can fetch missing icons from Iconify.
 
 ## Installation
 
@@ -39,8 +37,8 @@ ux_icon('name', {class: 'w-4 h-4'})   with HTML attributes
 {{ ux_icon('user-profile', {class: 'w-4 h-4'}) }}
 {# renders <svg class="w-4 h-4"> ... </svg> #}
 
-{{ ux_icon('user-profile', {height: '16px', width: '16px', 'aria-hidden': true}) }}
-{# renders <svg height="16" width="16" aria-hidden="true"> ... </svg> #}
+{{ ux_icon('user-profile', {height: '16px', width: '16px'}) }}
+{# renders <svg height="16px" width="16px" aria-hidden="true"> ... </svg> #}
 ```
 
 ### Twig Component (HTML Syntax)
@@ -52,10 +50,10 @@ Requires `symfony/ux-twig-component`.
 
 <twig:ux:icon name="flowbite:user-solid" />
 
-<twig:ux:icon name="user-profile" height="16" width="16" aria-hidden="true" />
+<twig:ux:icon name="user-profile" height="16" width="16" />
 ```
 
-Any HTML attribute added to the component or passed to the function is rendered on the `<svg>` element.
+Any HTML attribute added to the component or passed to the function is rendered on the `<svg>` element, with the same rules as other components: `null` and `false` omit the attribute, `true` renders `name=""`, and `aria-*` booleans render `"true"` / `"false"`.
 
 ## Icon Names
 
@@ -97,7 +95,7 @@ Use `prefix:name` syntax to pull icons from any Iconify set:
 <twig:ux:icon name="bi:filetype-{{ file.extension }}" />
 ```
 
-On-demand icons are fetched from the Iconify API, cached locally, and inlined as SVG. No runtime HTTP requests in production.
+On-demand lookup is enabled by default. If an icon is missing locally or from cache, the server can fetch it from Iconify during rendering. For an offline production deployment, [prepare local icons and disable the remote fallback](references/gotchas.md#production-deployment).
 
 Browse all available sets at https://icon-sets.iconify.design/
 
@@ -123,6 +121,7 @@ ux_icons:
     iconify:
         enabled: true
         on_demand: true
+        auto_lock: false      # since 3.4: save on-demand icons to icon_dir when rendered (dev only)
         endpoint: 'https://api.iconify.design'
 
     # Silently ignore missing icons (renders nothing instead of throwing)
@@ -178,9 +177,6 @@ php bin/console ux:icons:import flowbite:user-solid
 
 # Import multiple icons
 php bin/console ux:icons:import flowbite:user-solid flowbite:home-solid
-
-# Force overwrite existing files
-php bin/console ux:icons:import flowbite:user-solid --force
 ```
 
 ### Lock All On-Demand Icons
@@ -197,23 +193,68 @@ php bin/console ux:icons:lock --force
 php bin/console ux:icons:lock -v
 ```
 
+The scan only finds literal names in Twig templates. For names built dynamically (from a database, an enum...), either enable `auto_lock` in dev or register an icon finder.
+
+### Auto-Lock in Development
+
+```yaml
+# config/packages/ux_icons.yaml
+when@dev:
+    ux_icons:
+        iconify:
+            auto_lock: true
+```
+
+Each on-demand icon is saved to `assets/icons/` the first time it renders. Commit those files: production renders them from local files.
+
+### Custom Icon Finders
+
+Since Symfony UX 3.5+, provide icon names from any source to `ux:icons:lock` and cache warming. Autoconfiguration registers the service (tag `ux_icons.finder` otherwise):
+
+```php
+use Symfony\UX\Icons\IconFinderInterface;
+
+final class StatusIconFinder implements IconFinderInterface
+{
+    public function icons(): iterable
+    {
+        foreach (Status::cases() as $status) {
+            yield $status->icon();
+        }
+    }
+}
+```
+
+### Cache Warming
+
+Since Symfony UX 3.6+, `cache:warmup` and `cache:clear` warm local icons. To also cache on-demand icons (HTTP requests to Iconify):
+
+```bash
+php bin/console ux:icons:warm-cache
+```
+
 ## Accessibility
 
-Icons are decorative by default. For meaningful icons, add `aria-label`:
+Icons get `aria-hidden="true"` automatically unless they have an `aria-label`, `aria-labelledby` or `title`. Decorative icons need nothing; give informative and functional icons a label:
 
 ```twig
-{# Decorative (hidden from screen readers) #}
-{{ ux_icon('lucide:star', {'aria-hidden': true}) }}
+{# Decorative: aria-hidden="true" is added for you #}
+{{ ux_icon('lucide:star') }}
 
-{# Meaningful (announced by screen readers) #}
-{{ ux_icon('lucide:star', {'aria-label': 'Favorite', role: 'img'}) }}
+{# Informative or functional: announced by screen readers #}
+{{ ux_icon('lucide:star', {'aria-label': 'Favorite'}) }}
+
+{# Opt out of the automatic aria-hidden #}
+<twig:ux:icon name="lucide:star" aria-hidden="false" />
 ```
 
 ## Key Principles
 
-**Icons are inlined SVG.** No icon fonts, no `<img>` tags, no external HTTP requests at runtime. The SVG markup is embedded directly in your HTML. This means icons inherit `currentColor`, can be styled with CSS, and work offline.
+**Icons are inlined SVG.** The browser receives the SVG with the HTML. Icons can inherit `currentColor` and be styled with CSS.
 
-**On-demand is for development.** During development, on-demand mode fetches icons from Iconify as needed. For production, run `ux:icons:lock` to download all used icons locally.
+**For offline production, ship local icons.** Run `ux:icons:lock` before deployment, account for dynamic names with an icon finder or explicit imports, then set `iconify.on_demand: false` in production.
+
+**Rendered SVG is sanitized** (since Symfony UX 3.2+ and 2.36.1). Scripts, `<foreignObject>`, event handlers and unsafe `href` schemes are stripped from local and Iconify icons; `<style>` is kept.
 
 **Attributes cascade.** Default attributes from config < icon set attributes < per-icon attributes. Use `false` to remove a default attribute for a specific set or icon.
 
@@ -221,6 +262,13 @@ Icons are decorative by default. For meaningful icons, add `aria-label`:
 
 ## References
 
+- [Symfony UX package and icon catalog](https://ux.symfony.com/icons) ([Markdown summary](https://ux.symfony.com/icons.md)) · [`symfony/ux-icons` on Packagist](https://packagist.org/packages/symfony/ux-icons).
+- For icon sets, loading strategies and rendering, see the [Symfony UX Icons documentation](https://symfony.com/bundles/ux-icons).
 - **API & Configuration** (all options, attributes, icon sets): [references/api.md](references/api.md)
 - **Patterns** (common recipes, styling, dynamic icons): [references/patterns.md](references/patterns.md)
 - **Gotchas** (common mistakes, debugging, caching): [references/gotchas.md](references/gotchas.md)
+
+## See Also
+
+- **twig-component**: `<twig:ux:icon>` inside component templates
+- **ux-toolkit**: Shadcn UI and Flowbite recipes rely on `lucide:` and `flowbite:` icons

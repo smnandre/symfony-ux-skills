@@ -1,5 +1,17 @@
 # UX Icons API Reference
 
+## Contents
+
+- [Twig Function](#twig-function)
+- [Twig Component](#twig-component)
+- [Full Configuration Reference](#full-configuration-reference)
+- [Attribute Values](#attribute-values)
+- [Icon Resolution Order](#icon-resolution-order)
+- [Attribute Merge Order](#attribute-merge-order)
+- [CLI Commands](#cli-commands)
+- [IconFinderInterface](#iconfinderinterface)
+- [Popular Iconify Prefixes](#popular-iconify-prefixes)
+
 ## Twig Function
 
 ```twig
@@ -50,6 +62,9 @@ ux_icons:
         # Fetch icons on-demand from the Iconify API during development
         on_demand: true
 
+        # Save on-demand icons to icon_dir the first time they render (dev only)
+        auto_lock: false
+
         # Iconify API endpoint
         endpoint: 'https://api.iconify.design'
 
@@ -69,7 +84,27 @@ ux_icons:
             icon_attributes:
                 class: 'icon-custom'
                 fill: false            # removes "fill" from defaults
+
+            # Attributes per icon name suffix (Iconify naming conventions)
+            suffixes:
+                16-solid:
+                    icon_attributes:
+                        fill: 'currentColor'
 ```
+
+---
+
+## Attribute Values
+
+Icon attributes follow the `html_attr()` rules of `twig/html-extra`:
+
+| Value | Output |
+|-------|--------|
+| `null`, `false` | attribute omitted (`aria-*`: `false` renders `"false"`) |
+| `true` | `name=""` (`data-*` and `aria-*`: `"true"`) |
+| `html_attr_type()` values, `tailwind_classes` | accepted |
+
+`aria-hidden="true"` is added automatically, unless the icon carries an `aria-label`, `aria-labelledby` or `title`. Local icons are rendered with their `xmlns` attribute.
 
 ---
 
@@ -77,10 +112,10 @@ ux_icons:
 
 When `ux_icon('name')` is called, icons are resolved in this order:
 
-1. **Aliases** -- check if `name` is an alias, resolve to target name
-2. **Local icons** -- look for `{icon_dir}/{name}.svg` (`:` → `/`)
-3. **Custom icon sets** -- if prefix matches a configured set, look in that set's path or resolve its alias
-4. **Iconify on-demand** -- if enabled, fetch from the Iconify API
+1. **Aliases**: check if `name` is an alias, resolve to target name
+2. **Local icons**: look for `{icon_dir}/{name}.svg` (`:` → `/`)
+3. **Custom icon sets**: if prefix matches a configured set, look in that set's path or resolve its alias
+4. **Iconify on-demand**: if enabled, fetch from the Iconify API
 
 ---
 
@@ -117,11 +152,7 @@ ux_icons:
 php bin/console ux:icons:import <icon-name> [<icon-name>...]
 ```
 
-| Option    | Description |
-|-----------|-------------|
-| `--force` | Overwrite existing local icon files |
-
-Downloads icons from Iconify into the local `icon_dir`.
+Downloads icons from Iconify into the local `icon_dir`. The command takes icon names only.
 
 ### `ux:icons:lock`
 
@@ -134,7 +165,31 @@ php bin/console ux:icons:lock
 | `--force` | Overwrite existing local icon files |
 | `-v`      | Verbose output, helps identify invalid icon names |
 
-Scans templates for on-demand icon usage and downloads all matching icons locally. Run this before deploying to production.
+Scans templates for on-demand icon usage, plus the names returned by every `IconFinderInterface` service, and downloads the matching icons locally. Run this before deploying to production.
+
+### `ux:icons:warm-cache`
+
+```bash
+php bin/console ux:icons:warm-cache
+```
+
+Caches on-demand icons found in templates (requires HTTP access to Iconify). Local icons are already warmed by `cache:warmup`.
+
+---
+
+## IconFinderInterface
+
+```php
+namespace Symfony\UX\Icons;
+
+interface IconFinderInterface
+{
+    /** @return iterable<string> */
+    public function icons(): iterable;
+}
+```
+
+Implementations are autoconfigured with the `ux_icons.finder` tag. Their names are merged with the ones found in templates, for both `ux:icons:lock` and cache warming.
 
 ---
 

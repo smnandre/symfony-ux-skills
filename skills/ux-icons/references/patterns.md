@@ -1,5 +1,17 @@
 # UX Icons Patterns
 
+## Contents
+
+- [Styling Icons with CSS](#styling-icons-with-css)
+- [Dynamic Icon Names](#dynamic-icon-names)
+- [Icon Buttons](#icon-buttons)
+- [Icon in Form Labels](#icon-in-form-labels)
+- [Icons in LiveComponent](#icons-in-livecomponent)
+- [Design System: Centralize Icon Choices with Aliases](#design-system-centralize-icon-choices-with-aliases)
+- [Custom Local Icons](#custom-local-icons)
+- [Mixing Icon Sets](#mixing-icon-sets)
+- [Using Icons on Map Markers (UX Map Integration)](#using-icons-on-map-markers-ux-map-integration)
+
 ## Styling Icons with CSS
 
 Icons render as inline `<svg>` elements. They inherit `currentColor` by default, so text color applies:
@@ -54,11 +66,11 @@ Use a variable for the icon name:
 
 ```twig
 <button type="button" class="btn btn-icon" aria-label="Close">
-    {{ ux_icon('lucide:x', {class: 'w-4 h-4', 'aria-hidden': true}) }}
+    {{ ux_icon('lucide:x', {class: 'w-4 h-4'}) }}
 </button>
 
 <button type="button" class="btn">
-    {{ ux_icon('lucide:save', {class: 'w-4 h-4 mr-1 inline', 'aria-hidden': true}) }}
+    {{ ux_icon('lucide:save', {class: 'w-4 h-4 mr-1 inline'}) }}
     Save
 </button>
 ```
