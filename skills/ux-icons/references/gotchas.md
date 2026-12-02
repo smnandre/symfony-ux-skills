@@ -1,21 +1,32 @@
 # UX Icons Gotchas & Debugging
 
+## Contents
+
+- [Icon Not Found](#icon-not-found)
+- [On-Demand Not Working](#on-demand-not-working)
+- [Default Attributes Conflicts](#default-attributes-conflicts)
+- [Attribute Removal](#attribute-removal)
+- [Production Deployment](#production-deployment)
+- [SVG File Requirements](#svg-file-requirements)
+- [Rendered Markup in Tests](#rendered-markup-in-tests)
+- [TwigComponent Required for HTML Syntax](#twigcomponent-required-for-html-syntax)
+
 ## Icon Not Found
 
 ### Wrong Name Format
 
 ```twig
 {{ ux_icon('lucide/arrow-right') }}    {# WRONG: slash #}
-{{ ux_icon('lucide:arrow-right') }}    {# CORRECT: colon separator #}
+{{ ux_icon('lucide:arrow-right') }}    {# RIGHT: colon separator #}
 
 {{ ux_icon('lucide:ArrowRight') }}     {# WRONG: camelCase #}
-{{ ux_icon('lucide:arrow-right') }}    {# CORRECT: kebab-case #}
+{{ ux_icon('lucide:arrow-right') }}    {# RIGHT: kebab-case #}
 ```
 
 ### Local Icon Path Mismatch
 
 ```
-assets/icons/header/logo.svg     → ux_icon('header:logo')      CORRECT
+assets/icons/header/logo.svg     → ux_icon('header:logo')      RIGHT
 assets/icons/header/logo.svg     → ux_icon('header/logo')      WRONG
 assets/icons/Header/Logo.svg     → ux_icon('header:logo')      WRONG (case-sensitive)
 ```
@@ -62,7 +73,7 @@ php bin/console cache:clear
 
 ### fill vs stroke Icons
 
-Lucide and Tabler use `stroke`, not `fill`. Setting `fill: currentColor` globally can break them:
+Not `fill`: Lucide and Tabler draw with `stroke`. Setting `fill: currentColor` globally can break them:
 
 ```yaml
 # PROBLEM: breaks stroke-based icon sets
@@ -70,7 +81,7 @@ ux_icons:
     default_icon_attributes:
         fill: currentColor
 
-# BETTER: use per-set attributes
+# RIGHT: use per-set attributes
 ux_icons:
     default_icon_attributes: {}
     icon_sets:
@@ -85,7 +96,7 @@ ux_icons:
                 fill: none
 ```
 
-Or keep it simple -- most icons work with just `currentColor` on the parent:
+Or keep it simple: most icons work with just `currentColor` on the parent:
 
 ```css
 .icon {
@@ -107,20 +118,26 @@ See [api.md > Attribute Merge Order](api.md#attribute-merge-order) for the full 
 
 ## Production Deployment
 
-### Always Lock Icons Before Deploying
+### Deploy With Local Icons
 
-On-demand mode makes HTTP requests. In production, all icons should be local:
+To deploy without runtime access to Iconify, download the icons and include the resulting SVG files in the release. Run the lock command in an environment that can reach Iconify:
 
 ```bash
-# Before deployment
 php bin/console ux:icons:lock
+```
 
-# Or set on_demand to false in production
+Disable on-demand lookup in production so an unexpected missing icon cannot trigger an HTTP request:
+
+```yaml
 # config/packages/prod/ux_icons.yaml
 ux_icons:
     iconify:
         on_demand: false
 ```
+
+### Icons With Dynamic Names Are Missing in Production
+
+`ux:icons:lock` discovers literal names in templates and names returned by services implementing `IconFinderInterface`. Register a finder or import every possible dynamic name explicitly. Development `auto_lock` saves only the icons rendered during development. Include those SVGs in the release and verify that they cover every dynamic name.
 
 ### ignore_not_found in Production
 
@@ -137,23 +154,41 @@ ux_icons:
 Local SVG files must be valid SVG:
 
 ```xml
-<!-- GOOD -->
+<!-- RIGHT -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M12 2L2 22h20L12 2z"/>
 </svg>
 
-<!-- BAD: missing xmlns -->
-<svg viewBox="0 0 24 24">
-    <path d="M12 2L2 22h20L12 2z"/>
-</svg>
-
-<!-- BAD: includes width/height that override sizing -->
+<!-- WRONG: includes width/height that override sizing -->
 <svg width="512" height="512" viewBox="0 0 24 24">
     ...
 </svg>
 ```
 
-Best practice: SVG files should have `xmlns` and `viewBox` but no hardcoded `width`/`height`.
+Best practice: leave `width`/`height` out of SVG files, and keep `xmlns` and `viewBox`.
+
+### Parts of an SVG Disappear
+
+Rendered icons are sanitized: `<script>`, `<foreignObject>`, `<iframe>`, `<object>`, `<embed>`, `on*` handlers, SMIL animations targeting handlers or links, and `href` values with schemes such as `javascript:` or `data:text/html` are removed. `<style>` is kept. Clear the icon cache after upgrading so cached icons are sanitized too:
+
+```bash
+php bin/console cache:clear
+```
+
+---
+
+## Rendered Markup in Tests
+
+Icon attributes follow `html_attr()` rules, and local icons carry `xmlns`. Assertions on `ux_icon()` or `<twig:ux:icon>` output must match:
+
+```twig
+{{ ux_icon('star') }}                         {# aria-hidden="true" added #}
+{{ ux_icon('star', {'aria-label': 'Fav'}) }}  {# no aria-hidden #}
+{{ ux_icon('star', {title: null}) }}          {# title omitted #}
+{{ ux_icon('star', {'data-on': true}) }}      {# data-on="true" #}
+```
+
+Do not add `'aria-hidden': true` by hand: it is automatic, and an explicit value overrides it.
 
 ---
 
