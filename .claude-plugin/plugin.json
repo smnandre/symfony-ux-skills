@@ -1,9 +1,8 @@
 {
   "name": "symfony-ux-skills",
-  "version": "1.2.0",
-  "description": "AI agent skills for the Symfony UX frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent, Icons, and Map.",
+  "description": "AI agent skills for the Symfony UX 3.x frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent and the UX packages (Icons, Map, Autocomplete, Upload, Translator, Pagination, Image, CSS, CalendarLink, Router, Inspector, Chart.js, Notify, Native, Toolkit).",
   "author": {
-    "name": "Simon Andre",
+    "name": "Simon André",
     "email": "smn.andre@gmail.com",
     "url": "https://smnandre.dev"
   },
@@ -12,6 +11,8 @@
   "license": "MIT",
   "keywords": [
     "symfony",
+    "php",
+    "twig",
     "ux",
     "stimulus",
     "turbo",
@@ -19,9 +20,30 @@
     "live-component",
     "ux-icons",
     "ux-map",
+    "ux-autocomplete",
+    "ux-upload",
+    "ux-translator",
+    "ux-pagination",
+    "ux-image",
+    "ux-css",
+    "ux-calendar-link",
+    "ux-router",
+    "ux-inspector",
+    "ux-chartjs",
+    "ux-notify",
+    "ux-native",
+    "ux-toolkit",
     "iconify",
     "leaflet",
     "google-maps",
-    "php"
+    "symfony-ux",
+    "hotwire",
+    "mercure",
+    "doctrine",
+    "agent-skills",
+    "chart.js",
+    "hotwire-native",
+    "shadcn",
+    "tailwind"
   ]
 }
