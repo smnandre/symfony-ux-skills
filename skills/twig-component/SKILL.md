@@ -1,12 +1,10 @@
 ---
 name: twig-component
-description: 'Symfony UX TwigComponent for reusable UI building blocks -- server-rendered components with PHP classes and Twig templates. Use when creating buttons, cards, alerts, badges, navbars, or any reusable UI element with props, blocks/slots, computed properties, or anonymous (template-only) components. Code triggers: AsTwigComponent, #[AsTwigComponent], ExposeInTemplate, PreMount, PostMount, <twig:Alert />, <twig:Button>, component(), computed properties, anonymous component, HTML syntax. Also trigger when the user asks "how to create a reusable component", "how to make a component library", "how to pass props to a component", "how to use slots/blocks in a component", "how to build a design system in Symfony", "what is the HTML syntax for components", "how to create a component without a PHP class". Do NOT trigger for components that re-render dynamically on user input (use live-component), for JS behavior (use stimulus), or for page navigation (use turbo).'
+description: 'Symfony UX TwigComponent: reusable Twig buttons, cards, alerts and design system components. Use for twig: tags, #[AsTwigComponent], props, blocks, attributes.defaults(), anonymous components, computed properties, provide()/inject() and html_cva.'
 license: MIT
 metadata:
-  author: Simon Andre
-  email: smn.andre@gmail.com
+  author: Simon André
   url: https://smnandre.dev
-  version: "1.2.0"
 ---
 
 # TwigComponent
@@ -41,15 +39,15 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 final class Alert
 {
     public string $type = 'info';
-    public string $message;
+    public ?string $message = null;
     public bool $dismissible = false;
 }
 ```
 
 ```twig
 {# templates/components/Alert.html.twig #}
-<div class="alert alert-{{ type }}" {{ attributes }}>
-    {{ message }}
+<div {{ attributes.defaults({class: 'alert alert-' ~ type}) }}>
+    {% block content %}{{ message }}{% endblock %}
     {% if dismissible %}
         <button type="button" class="close">&times;</button>
     {% endif %}
@@ -69,17 +67,16 @@ final class Alert
 
 ## Anonymous Component (Twig Only)
 
-No PHP class needed. Props are declared with `{% props %}` directly in the template. Use for simple presentational components with no logic.
+A template is enough: props are declared with `{% props %}` directly in it. Use for simple presentational components.
 
 ```twig
 {# templates/components/Button.html.twig #}
 {% props variant = 'primary', size = 'md', disabled = false %}
 
-<button
-    class="btn btn-{{ variant }} btn-{{ size }}"
-    {{ disabled ? 'disabled' }}
-    {{ attributes }}
->
+<button {{ attributes.defaults({
+    class: 'btn btn-' ~ variant ~ ' btn-' ~ size,
+    disabled: disabled,
+}) }}>
     {% block content %}{% endblock %}
 </button>
 ```
@@ -92,7 +89,7 @@ No PHP class needed. Props are declared with `{% props %}` directly in the templ
 
 ### Public Properties (Class Components)
 
-Public properties become props. Required props have no default value.
+Public properties become props. A prop without a default value is required.
 
 ```php
 #[AsTwigComponent]
@@ -137,6 +134,9 @@ Prefix a prop with `:` to pass a Twig expression instead of a string literal.
 
 {# Pass an expression #}
 <twig:UserList :users="users|filter(u => u.active)" />
+
+{# Since Symfony UX 3.7+: shorthand when the variable has the prop's name #}
+<twig:Alert :message />   {# same as :message="message" #}
 ```
 
 ## Blocks (Slots)
@@ -159,7 +159,7 @@ Content between component tags goes to `{% block content %}`:
 
 ```twig
 {# templates/components/Modal.html.twig #}
-<dialog class="modal" {{ attributes }}>
+<dialog {{ attributes.defaults({class: 'modal'}) }}>
     <header>{% block header %}Default Header{% endblock %}</header>
     <main>{% block content %}{% endblock %}</main>
     <footer>{% block footer %}{% endblock %}</footer>
@@ -179,7 +179,7 @@ Content between component tags goes to `{% block content %}`:
 
 ## Computed Properties
 
-Methods prefixed with `get` become accessible as `this.xxx` in templates. They are computed on each access (not cached across re-renders -- for caching, see LiveComponent's `computed`).
+Methods prefixed with `get` become accessible as `this.xxx` in templates. They run on each access; read them through `computed.xxx` instead to cache the result for the rest of the render.
 
 ```php
 #[AsTwigComponent]
@@ -212,6 +212,8 @@ final class ProductCard
 
 Extra HTML attributes passed to the component are available via `{{ attributes }}`. This is how you let consumers add custom classes, ids, data attributes, etc.
 
+If consumer attributes are lost or duplicate a default, check the [attribute merge and rendering examples](references/gotchas.md#attributes).
+
 ```twig
 {# Usage #}
 <twig:Alert type="info" message="Hello" class="my-class" id="main-alert" data-controller="alert" />
@@ -236,9 +238,59 @@ Extra HTML attributes passed to the component are available via `{{ attributes }
 {% if attributes.has('disabled') %}
 ```
 
+### Attribute Values
+
+Since Symfony UX 3.5+, attributes render through `html_attr()` from `twig/html-extra`, exactly like a plain Twig template:
+
+| Value | Renders |
+|-------|---------|
+| `true` | `name=""` (`data-*` and `aria-*`: `name="true"`) |
+| `false` | omitted (`aria-*`: `name="false"`) |
+| `null` | omitted |
+| array, iterable, `BackedEnum` | supported |
+
+```twig
+<twig:Input type="text" :autofocus="true" :aria-invalid="false" />
+{# <input type="text" autofocus="" aria-invalid="false"/> #}
+```
+
+## Sharing State With provide / inject
+
+Since Symfony UX 3.1+, pass values from a parent to deeply nested descendants without forwarding props through every level:
+
+```twig
+{# templates/components/Tabs.html.twig #}
+{% props active = 'general' %}
+{% do provide('tabs.active', active) %}
+
+<div class="tabs">{% block content %}{% endblock %}</div>
+```
+
+```twig
+{# templates/components/Tabs/Panel.html.twig #}
+{% props name %}
+{% set active = inject('tabs.active', null) %}
+
+<section {{ attributes.defaults({hidden: name != active}) }}>
+    {% block content %}{% endblock %}
+</section>
+```
+
+Values flow top-down only, `inject()` reads the nearest ancestor (never the current component), and the second argument is the fallback. Call `provide()` at the top of the parent template, before `{% block content %}`; it throws outside a component template. Prefix keys with the component name to avoid collisions.
+
+## Dynamic Component Names
+
+```twig
+{# Since Symfony UX 3.5+, HTML syntax: the is attribute #}
+<twig:component is="{{ componentName }}" type="success" />
+
+{# Since Symfony UX 3.4+, Twig syntax: wrap the expression in parentheses #}
+{% component (prefix ~ i) %}{% endcomponent %}
+```
+
 ## Components as Services
 
-Components are Symfony services -- autowiring works naturally. Use the constructor for dependencies, public properties for props.
+Components are Symfony services: autowiring works naturally. Use the constructor for dependencies, public properties for props.
 
 ```php
 #[AsTwigComponent]
@@ -300,7 +352,7 @@ final class DataTable
 
 ## Nested Components
 
-Components compose naturally -- nest them like HTML elements:
+Components compose naturally: nest them like HTML elements:
 
 ```twig
 <twig:Card>
@@ -327,6 +379,31 @@ twig_component:
         App\Twig\Components\: 'components/'
 ```
 
+`defaults` is required and must contain at least one namespace/directory pair.
+
+## Variants With html_cva
+
+Use the `html_cva()` function from `twig/html-extra` for class variants:
+
+```twig
+{# templates/components/Button.html.twig #}
+{% props color = 'blue', size = 'md' %}
+{% set button = html_cva(
+    base: 'btn',
+    variants: {
+        color: {blue: 'btn-blue', red: 'btn-red'},
+        size: {sm: 'btn-sm', md: 'btn-md', lg: 'btn-lg'}
+    },
+    default_variants: {size: 'md'}
+) %}
+
+<button class="{{ button.apply({color, size}, attributes.render('class')) }}" {{ attributes }}>
+    {% block content %}{% endblock %}
+</button>
+```
+
+`attributes.render('class')` marks `class` as rendered, so the following `{{ attributes }}` does not output it a second time.
+
 ## HTML vs Twig Syntax
 
 ```twig
@@ -338,15 +415,21 @@ twig_component:
 {% endcomponent %}
 ```
 
-Prefer HTML syntax (`<twig:...>`) in all cases. The Twig syntax (`{% component %}`) is legacy and less readable.
+Prefer HTML syntax (`<twig:...>`) in templates. The Twig syntax (`{% component %}`) stays fully supported, and reads best inside other Twig tags or with a computed name.
 
 ## References
 
+- [Symfony UX package page](https://ux.symfony.com/twig-component) ([Markdown summary](https://ux.symfony.com/twig-component.md)) · [`symfony/ux-twig-component` on Packagist](https://packagist.org/packages/symfony/ux-twig-component).
+- Try the [TwigComponent demo](https://ux.symfony.com/twig-component#demo).
+- For props, component syntax, lifecycle and configuration, see the [Symfony UX TwigComponent documentation](https://symfony.com/bundles/ux-twig-component).
 - **Full API** (attribute options, hooks, configuration, all methods): [references/api.md](references/api.md)
 - **Patterns** (forms, tables, layouts, composition, real-world examples): [references/patterns.md](references/patterns.md)
 - **Gotchas** (attributes, naming, nested components, common pitfalls): [references/gotchas.md](references/gotchas.md)
 
 ## See Also
 
-- **UX Icons** integrates naturally in TwigComponent templates: `<twig:ux:icon name="lucide:check" />` inside your component markup.
-- **UX Map** can be rendered inside a TwigComponent template via `{{ ux_map(map, {style: 'height: 400px;'}) }}`.
+- **live-component**: the same component, re-rendered on user input
+- **ux-toolkit**: ready-made components (Shadcn UI, Flowbite, Bootstrap) installed with `ux:install`
+- **ux-css**: `css()` and `cva()` for token-based classes in component templates
+- **ux-icons**: `<twig:ux:icon name="lucide:check" />` inside component markup
+- **ux-image**, **ux-map**: render `<twig:ux:image>` or `ux_map()` inside a component

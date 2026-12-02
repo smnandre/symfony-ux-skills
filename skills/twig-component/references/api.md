@@ -1,5 +1,20 @@
 # TwigComponent API Reference
 
+## Contents
+
+- [AsTwigComponent Attribute](#astwigcomponent-attribute)
+- [Props](#props)
+- [mount() Method](#mount-method)
+- [Lifecycle Hooks](#lifecycle-hooks)
+- [Computed Properties](#computed-properties)
+- [ExposeInTemplate](#exposeintemplate)
+- [Attributes Object](#attributes-object)
+- [Blocks](#blocks)
+- [Configuration](#configuration)
+- [Events](#events)
+- [Debugging](#debugging)
+- [Rendering Programmatically](#rendering-programmatically)
+
 ## AsTwigComponent Attribute
 
 ```php
@@ -228,14 +243,34 @@ final class Stats
 {# Exclude specific attributes #}
 <div {{ attributes.without('class', 'id') }}>
 
-{# Only specific attributes #}
-<div {{ attributes.only('id', 'data-*') }}>
+{# Only specific attributes (exact names, no wildcards) #}
+<div {{ attributes.only('id', 'role') }}>
+
+{# Remove one attribute #}
+<div {{ attributes.remove('id') }}>
+
+{# Attributes passed as "label:class", "label:id"... #}
+<label {{ attributes.nested('label') }}>
 
 {# Check attribute existence #}
 {% if attributes.has('disabled') %}
     <span>Disabled</span>
 {% endif %}
 ```
+
+### Value Rendering
+
+Attributes render through `html_attr()` from `twig/html-extra` (requires `twig/html-extra` ^3.29 and `twig/twig` ^3.24):
+
+| Value | Output |
+|-------|--------|
+| `'text'` | `name="text"` |
+| `true` | `name=""` (`data-*` and `aria-*`: `name="true"`) |
+| `false` | omitted (`aria-*`: `name="false"`) |
+| `null` | omitted |
+| array, iterable, `BackedEnum` | supported |
+
+`attributes.render('name')` follows the same rules and returns `null` for an omitted attribute. `attributes.defaults()` also accepts `MergeableInterface` values from `twig/html-extra`.
 
 ### Stimulus Integration
 
@@ -300,18 +335,45 @@ Content not in a named block goes to `content`:
 
 ### Outer Blocks
 
-Access blocks from parent context:
+Content inside a `<twig:...>` tag lives in its own template, so `block('name')` cannot reach the blocks of the surrounding template. Reach them through `outerBlocks`:
 
 ```twig
-{# Component template #}
-{% block sidebar %}
-    {% if outerBlocks.sidebar is defined %}
-        {{ outerBlocks.sidebar }}
-    {% else %}
-        Default sidebar
-    {% endif %}
+{% block call_to_action %}<strong>Free Puppies!</strong>{% endblock %}
+
+{% block body %}
+    <twig:Alert>
+        {{ block(outerBlocks.call_to_action) }}
+    </twig:Alert>
 {% endblock %}
 ```
+
+It also forwards a block into a wrapped component:
+
+```twig
+{# templates/components/SuccessAlert.html.twig #}
+<twig:Alert type="success">
+    {{ block(outerBlocks.content) }}
+</twig:Alert>
+```
+
+### provide() / inject()
+
+| Function | Description |
+|----------|-------------|
+| `provide(key, value)` | Publish a value to every descendant component. Use with `{% do %}`. Throws outside a component template |
+| `inject(key, default = null)` | Read the value from the nearest ancestor that provided `key`, skipping the current component |
+
+Keys are arbitrary strings, values any type. Values flow top-down only and are dropped once the parent finishes rendering.
+
+### Dynamic Component Names
+
+```twig
+<twig:component is="{{ name }}" type="success">Content</twig:component>
+
+{% component (prefix ~ i) with {type: 'success'} %}{% endcomponent %}
+```
+
+Without parentheses, `{% component %}` treats the value as a literal component name.
 
 ---
 
@@ -323,7 +385,7 @@ twig_component:
     # Directory for anonymous components
     anonymous_template_directory: 'components/'
     
-    # Map namespaces to template directories
+    # Map namespaces to template directories (required, at least one entry)
     defaults:
         App\Twig\Components\: 'components/'
         App\Twig\Components\Form\: 'components/form/'
@@ -385,8 +447,25 @@ use Symfony\UX\TwigComponent\Event\PostRenderEvent;
 
 public function onPostRender(PostRenderEvent $event): void
 {
-    $html = $event->getRenderedString();
     $mountedComponent = $event->getMountedComponent();
+}
+```
+
+### PreCreateForRenderEvent
+
+Dispatched before the component is created. Setting a rendered string short-circuits the render:
+
+```php
+use Symfony\UX\TwigComponent\Event\PreCreateForRenderEvent;
+
+public function onPreCreateForRender(PreCreateForRenderEvent $event): void
+{
+    $name = $event->getName();
+    $props = $event->getInputProps();
+
+    if (null !== $html = $this->htmlByComponent[$name] ?? null) {
+        $event->setRenderedString($html);
+    }
 }
 ```
 
