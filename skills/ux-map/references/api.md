@@ -1,5 +1,15 @@
 # UX Map API Reference
 
+## Contents
+
+- [Core Classes](#core-classes)
+- [Twig Rendering](#twig-rendering)
+- [Configuration](#configuration)
+- [Leaflet Options](#leaflet-options)
+- [Google Maps Options](#google-maps-options)
+- [LiveComponent Integration](#livecomponent-integration)
+- [JavaScript Events](#javascript-events)
+
 ## Core Classes
 
 ### Map
@@ -155,7 +165,7 @@ $icon = Icon::url('/images/marker.png')
 | `map`       | Map    | The Map PHP object |
 | `attributes`| array  | HTML attributes for the container `<div>` |
 
-The container `<div>` must have explicit dimensions (via `style` or CSS class).
+The container `<div>` must have explicit dimensions (via `style` or CSS class). Attribute values follow the `html_attr()` rules of `twig/html-extra`: `null` and `false` omit the attribute, `true` renders `name=""`.
 
 ### Twig Component
 
@@ -194,7 +204,25 @@ UX_MAP_DSN=leaflet://default
 
 # Google Maps
 UX_MAP_DSN=google://YOUR_API_KEY@default
+UX_MAP_DSN=google://YOUR_API_KEY@default?v=weekly
+UX_MAP_DSN=google://YOUR_API_KEY@default?language=fr&region=FR
+UX_MAP_DSN=google://YOUR_API_KEY@default?libraries[]=geometry&libraries[]=places
 ```
+
+Google DSN options (loaded through `@googlemaps/js-api-loader` ^2.0):
+
+| Option | Description |
+|--------|-------------|
+| `v` | Maps JavaScript API version or release channel (default `weekly`) |
+| `language` | Language (default: the user's browser language) |
+| `region` | Region code (ISO 3166-1) |
+| `libraries` | Extra libraries; `maps` and `marker` are always loaded |
+| `authReferrerPolicy` | Referrer policy for API requests |
+| `mapIds` | Map IDs to preload |
+| `channel` | Usage tracking channel |
+| `solutionChannel` | Google Maps Platform solution tracking |
+
+With AssetMapper but without Flex, require the loader: `php bin/console importmap:require @googlemaps/js-api-loader@^2.0`.
 
 ---
 
@@ -348,6 +376,14 @@ Pattern: `ux:map:{element}:before-create` and `ux:map:{element}:after-create`
 // Before marker creation (can modify definition)
 element.addEventListener('ux:map:marker:before-create', (event) => {
     const { definition } = event.detail;
+
+    // Low-level options passed to the native constructor
+    definition.bridgeOptions = { gmpDraggable: true }; // Google AdvancedMarkerElement
+});
+
+// Before map creation: native map options
+element.addEventListener('ux:map:pre-connect', (event) => {
+    event.detail.bridgeOptions = { preferCanvas: true }; // Leaflet
 });
 
 // After marker creation (access native marker object)

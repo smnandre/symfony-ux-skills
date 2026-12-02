@@ -1,17 +1,15 @@
 ---
 name: ux-map
-description: 'Symfony UX Map for interactive maps with Leaflet or Google Maps in Symfony. Covers markers, polygons, polylines, circles, info windows, and LiveComponent integration. Use when displaying maps, placing markers, drawing shapes or routes, handling map events, building store locators, using custom tile layers, or making maps reactive with LiveComponent. Code triggers: <twig:ux:map />, Map(), Point(), Marker(), Polygon(), Polyline(), Circle(), InfoWindow(), MapOptionsInterface, ComponentWithMapTrait, fitBoundsToMarkers, ux:map:marker:before-create, ux:map:connect, SYMFONY_UX_MAP_DSN. Also trigger when the user asks "how to display a map", "how to add markers", "how to draw a polygon on a map", "how to handle map click events", "how to make a reactive map", "how to use Leaflet in Symfony", "how to use Google Maps in Symfony", "map not showing", "map has zero height". Do NOT trigger for SVG icons (use ux-icons) or general frontend interactivity (use stimulus).'
+description: 'Symfony UX Map: Google Maps and Leaflet maps built in PHP and rendered in Twig. Use for store locators, markers, popups, polygons, circles, fitting the map to markers, ux_map(), twig:ux:map, UX_MAP_DSN, map events and ComponentWithMapTrait.'
 license: MIT
 metadata:
-  author: Simon Andre
-  email: smn.andre@gmail.com
+  author: Simon André
   url: https://smnandre.dev
-  version: "1.2.0"
 ---
 
 # UX Map
 
-Interactive maps in Symfony with Leaflet or Google Maps. Build maps in PHP, render them in Twig, and extend them with Stimulus controllers. Supports markers, polygons, polylines, circles, info windows, and LiveComponent integration.
+Interactive maps in Symfony with Leaflet or Google Maps. Build maps in PHP, render them in Twig, and extend them with Stimulus controllers. Supports markers, polygons, polylines, circles, rectangles, info windows, clustering, and LiveComponent integration.
 
 ## Installation
 
@@ -34,7 +32,8 @@ Marker                 pin on the map, optional InfoWindow
 Polygon                closed shape (array of Points)
 Polyline               open line (array of Points)
 Circle                 center Point + radius in meters
-InfoWindow             popup attached to a Marker, Polygon, or Circle
+Rectangle              southWest + northEast Points
+InfoWindow             popup attached to a Marker or a shape
 ux_map(map, attrs)     Twig function to render a Map
 <twig:ux:map />        Twig component (requires ux-twig-component)
 ```
@@ -49,6 +48,8 @@ use Symfony\UX\Map\InfoWindow;
 use Symfony\UX\Map\Polygon;
 use Symfony\UX\Map\Polyline;
 use Symfony\UX\Map\Circle;
+use Symfony\UX\Map\Icon\Icon;
+use Symfony\UX\Map\Rectangle;
 
 $map = (new Map())
     ->center(new Point(48.8566, 2.3522))
@@ -99,8 +100,34 @@ $map->addCircle(new Circle(
     infoWindow: new InfoWindow(content: '500m radius'),
 ));
 
+// Rectangle (two corners)
+$map->addRectangle(new Rectangle(
+    southWest: new Point(48.8566, 2.3522),
+    northEast: new Point(50.6292, 3.0573),
+    infoWindow: new InfoWindow(content: 'Paris to Lille'),
+));
+
 // Auto-fit bounds to show all markers
 $map->fitBoundsToMarkers();
+```
+
+Every element has a `remove*()` counterpart (`removeMarker($marker)`, `removeRectangle($rectangle)`...), handy in a LiveComponent.
+
+### Clustering Many Points
+
+Group nearby points server-side before adding markers:
+
+```php
+use Symfony\UX\Map\Cluster\GridClusteringAlgorithm;   // or MortonClusteringAlgorithm
+
+$clusters = (new GridClusteringAlgorithm())->cluster($points, zoom: 5.0);
+
+foreach ($clusters as $cluster) {
+    $map->addMarker(new Marker(
+        position: $cluster->getCenter(),
+        title: \sprintf('%d shops', $cluster->count()),
+    ));
+}
 ```
 
 ## Rendering in Twig
@@ -121,7 +148,7 @@ $map->fitBoundsToMarkers();
 
 ### Twig Component (HTML Syntax)
 
-Requires `symfony/ux-twig-component`. Allows inline map definition without PHP:
+Requires `symfony/ux-twig-component`. Defines the map inline, in Twig:
 
 ```html
 <twig:ux:map
@@ -160,7 +187,14 @@ UX_MAP_DSN=leaflet://default
 
 # Google Maps (requires API key)
 UX_MAP_DSN=google://GOOGLE_MAPS_API_KEY@default
+
+# Google Maps with loader options
+UX_MAP_DSN=google://GOOGLE_MAPS_API_KEY@default?v=weekly&language=fr&region=FR
 ```
+
+Google query options: `v` (API version or channel, default `weekly`), `language`, `region`, `libraries[]` (`maps` and `marker` always load), `authReferrerPolicy`, `mapIds[]`, `channel`, `solutionChannel`.
+
+If the map renders blank, check container height, the JavaScript entry point and the renderer setup in [map rendering troubleshooting](references/gotchas.md#map-not-showing).
 
 ## Renderer Options
 
@@ -269,7 +303,8 @@ export default class extends Controller {
 
 | Event | Detail | Description |
 |-------|--------|-------------|
-| `ux:map:connect` | `{map, markers}` | Map is initialized and ready |
+| `ux:map:pre-connect` | `{options, bridgeOptions, ...}` | Before the map is created; set `bridgeOptions` for native options |
+| `ux:map:connect` | `{map, markers, polygons, polylines, circles, rectangles, infoWindows, extra}` | Map is initialized and ready |
 | `ux:map:marker:before-create` | `{definition}` | Before a marker is added |
 | `ux:map:marker:after-create` | `{marker, definition}` | After a marker is added |
 | `ux:map:polygon:before-create` | `{definition}` | Before a polygon is added |
@@ -278,6 +313,8 @@ export default class extends Controller {
 | `ux:map:polyline:after-create` | `{polyline, definition}` | After a polyline is added |
 | `ux:map:circle:before-create` | `{definition}` | Before a circle is added |
 | `ux:map:circle:after-create` | `{circle, definition}` | After a circle is added |
+| `ux:map:rectangle:before-create` | `{definition}` | Before a rectangle is added |
+| `ux:map:rectangle:after-create` | `{rectangle, definition}` | After a rectangle is added |
 | `ux:map:info-window:before-create` | `{definition}` | Before an info window is created |
 | `ux:map:info-window:after-create` | `{infoWindow, definition}` | After an info window is created |
 
@@ -348,14 +385,22 @@ final class MapSearch
 
 **Use `extra` for custom data.** The `extra` parameter on markers, polygons, and circles lets you attach arbitrary data that is available in JavaScript events.
 
-**Install a renderer.** The base `symfony/ux-map` package provides the PHP API, but you must also install `symfony/ux-leaflet-map` (free) or `symfony/ux-google-map` (requires API key). Without a renderer, the map will not render.
+**Install a renderer.** The base `symfony/ux-map` package provides the PHP API, but you must also install `symfony/ux-leaflet-map` (free) or `symfony/ux-google-map` (requires API key). The map renders once a renderer is installed.
 
-**`Point(lat, lng)` -- latitude first.** This matches Google Maps convention but is the opposite of GeoJSON `[lng, lat]`. Getting the order wrong puts markers in the wrong place or in the ocean.
+**`Point(lat, lng)`: latitude first.** This matches Google Maps convention but is the opposite of GeoJSON `[lng, lat]`. Getting the order wrong puts markers in the wrong place or in the ocean.
 
-**`fitBoundsToMarkers()` is your friend.** Instead of manually calculating center/zoom, let the map auto-fit to show all markers. If there are no markers, the map falls back to the `center` and `zoom` you set -- always provide both as defaults.
+**`fitBoundsToMarkers()` is your friend.** Instead of manually calculating center/zoom, let the map auto-fit to show all markers. If there are no markers, the map falls back to the `center` and `zoom` you set: always provide both as defaults.
 
 ## References
 
+- [Symfony UX package page](https://ux.symfony.com/map) ([Markdown summary](https://ux.symfony.com/map.md)) · [`symfony/ux-map` on Packagist](https://packagist.org/packages/symfony/ux-map).
+- Try the [interactive map demo](https://ux.symfony.com/map#demo).
+- For renderers, map features and browser integration, see the [Symfony UX Map documentation](https://symfony.com/bundles/ux-map).
 - **API** (all classes, methods, options): [references/api.md](references/api.md)
 - **Patterns** (common recipes, controllers, dynamic maps): [references/patterns.md](references/patterns.md)
 - **Gotchas** (common mistakes, debugging): [references/gotchas.md](references/gotchas.md)
+
+## See Also
+
+- **live-component**: `ComponentWithMapTrait` for maps that follow LiveProps
+- **stimulus**: custom controllers listening to the `ux:map:*` events
