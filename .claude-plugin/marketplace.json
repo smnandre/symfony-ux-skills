@@ -1,16 +1,16 @@
 {
   "name": "symfony-ux-skills",
+  "description": "Agent skills for the Symfony UX 3.x frontend stack: Stimulus, Turbo, Twig and Live components, and every UX package.",
   "owner": {
-    "name": "Simon Andre",
+    "name": "Simon André",
     "email": "smn.andre@gmail.com"
   },
   "plugins": [
     {
       "name": "symfony-ux-skills",
-      "description": "AI agent skills for the Symfony UX frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent, UX Icons, and UX Map.",
-      "version": "1.2.0",
+      "description": "AI agent skills for the Symfony UX 3.x frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent and the UX packages (Icons, Map, Autocomplete, Upload, Translator, Pagination, Image, CSS, CalendarLink, Router, Inspector, Chart.js, Notify, Native, Toolkit).",
       "author": {
-        "name": "Simon Andre",
+        "name": "Simon André",
         "email": "smn.andre@gmail.com",
         "url": "https://smnandre.dev"
       },
