@@ -2,6 +2,21 @@
 
 Common patterns for building reusable components.
 
+## Contents
+
+- [Alert Component](#alert-component)
+- [Button Component](#button-component)
+- [Card Component](#card-component)
+- [Modal Component](#modal-component)
+- [Form Field Component](#form-field-component)
+- [Table Component](#table-component)
+- [Dropdown Component](#dropdown-component)
+- [Pagination Component](#pagination-component)
+- [Tabs Component](#tabs-component)
+- [Icon Component](#icon-component)
+- [Avatar Component](#avatar-component)
+- [Composition Example](#composition-example)
+
 ---
 
 ## Alert Component
@@ -208,7 +223,7 @@ final class Modal
     help = null
 %}
 
-<div class="form-field {{ error ? 'has-error' }}" {{ attributes }}>
+<div {{ attributes.defaults({class: 'form-field' ~ (error ? ' has-error')}) }}>
     {% if label %}
         <label for="{{ name }}" class="form-label">
             {{ label }}
@@ -259,7 +274,7 @@ final class DataTable
 
 ```twig
 {# templates/components/DataTable.html.twig #}
-<div class="table-container" {{ attributes }}>
+<div {{ attributes.defaults({class: 'table-container'}) }}>
     <table class="table {{ striped ? 'table-striped' }} {{ hoverable ? 'table-hover' }}">
         <thead>
             <tr>
@@ -363,7 +378,7 @@ final class Pagination
 ```twig
 {# templates/components/Pagination.html.twig #}
 {% if totalPages > 1 %}
-<nav class="pagination" {{ attributes }}>
+<nav {{ attributes.defaults({class: 'pagination'}) }}>
     <a 
         href="{{ this.hasPrevious ? path(routeName, routeParams|merge({page: currentPage - 1})) : '#' }}"
         class="pagination-prev {{ not this.hasPrevious ? 'disabled' }}"
@@ -400,7 +415,7 @@ final class Pagination
 
 {% set activeTab = activeTab ?? tabs|keys|first %}
 
-<div class="tabs" data-controller="tabs" {{ attributes }}>
+<div {{ attributes.defaults({class: 'tabs', 'data-controller': 'tabs'}) }}>
     <div class="tabs-nav" role="tablist">
         {% for key, tab in tabs %}
             <button 
@@ -462,7 +477,7 @@ final class Pagination
     size = 'md'
 %}
 
-<div class="avatar avatar-{{ size }}" {{ attributes }}>
+<div {{ attributes.defaults({class: 'avatar avatar-' ~ size}) }}>
     {% if src %}
         <img src="{{ src }}" alt="{{ alt }}" class="avatar-image">
     {% elseif initials %}

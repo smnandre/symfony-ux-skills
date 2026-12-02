@@ -1,5 +1,16 @@
 # TwigComponent Gotchas & Debugging
 
+## Contents
+
+- [Attributes](#attributes)
+- [Naming and Resolution](#naming-and-resolution)
+- [Props](#props)
+- [Blocks and Slots](#blocks-and-slots)
+- [PreMount and Mount](#premount-and-mount)
+- [Computed Properties](#computed-properties)
+- [HTML vs Twig Syntax](#html-vs-twig-syntax)
+- [Debugging](#debugging)
+
 ## Attributes
 
 ### Missing `{{ attributes }}` on Root Element
@@ -10,27 +21,53 @@
     {{ message }}
 </div>
 
-{# CORRECT: attributes rendered on root element #}
-<div class="alert alert-{{ type }}" {{ attributes }}>
+{# RIGHT: attributes rendered on root element #}
+<div {{ attributes.defaults({class: 'alert alert-' ~ type}) }}>
     {{ message }}
 </div>
 ```
 
 Without `{{ attributes }}`, any HTML attributes passed when using the component (e.g., `<twig:Alert class="mb-4" id="main-alert" />`) are silently dropped.
 
-### Attributes Merge with Existing
+### Hardcoded Attributes Are Not Merged
 
 ```twig
-{# Component template #}
+{# WRONG: two class attributes, the browser keeps only the first #}
 <div class="alert" {{ attributes }}>
+{# <twig:Alert class="mb-4" /> renders <div class="alert" class="mb-4"> #}
 
-{# Usage #}
-<twig:Alert class="mb-4" />
-
-{# Renders as: <div class="alert mb-4"> -- classes are MERGED #}
+{# RIGHT: declare defaults #}
+<div {{ attributes.defaults({class: 'alert'}) }}>
+{# renders <div class="alert mb-4"> #}
 ```
 
-`{{ attributes }}` merges `class` values. Other attributes (like `id`, `style`, `data-*`) are added or overwritten. If you don't want merging, use `{{ attributes.without('class') }}`.
+With `defaults()`, passed attributes override the defaults, except `class`, `data-controller` and `data-action`, where the defaults are prepended.
+
+### Boolean and Null Attribute Values
+
+Attributes render through `html_attr()`, so values follow HTML rules:
+
+```twig
+<twig:Input :disabled="true" />        {# disabled="" #}
+<twig:Input :disabled="false" />       {# attribute omitted #}
+<twig:Input :title="null" />           {# attribute omitted #}
+<twig:Input :data-open="true" />       {# data-open="true" #}
+<twig:Input :aria-expanded="false" />  {# aria-expanded="false" #}
+```
+
+Tests asserting on rendered component HTML must use these outputs.
+
+### From `cva()` to `html_cva()`
+
+The `cva()` Twig function was removed in UX 3.0. Use `html_cva()` from `twig/html-extra`, with named arguments and snake_case keys:
+
+```twig
+{# WRONG #}
+{% set alert = cva({base: 'alert', defaultVariants: {size: 'md'}}) %}
+
+{# RIGHT #}
+{% set alert = html_cva(base: 'alert', default_variants: {size: 'md'}) %}
+```
 
 ### Rendering Attributes on the Wrong Element
 
@@ -40,7 +77,7 @@ Without `{{ attributes }}`, any HTML attributes passed when using the component 
     <button {{ attributes }}>Click me</button>
 </div>
 
-{# CORRECT: attributes on root element #}
+{# RIGHT: attributes on root element #}
 <div {{ attributes }}>
     <button>Click me</button>
 </div>
@@ -101,6 +138,28 @@ templates/components/ui/Tag.html.twig   # <twig:ui:Tag />
 
 If the template exists but the component isn't found, check the directory config.
 
+### Missing `defaults` Configuration
+
+`twig_component.defaults` is required and must contain at least one namespace/directory pair:
+
+```yaml
+twig_component:
+    anonymous_template_directory: 'components/'
+    defaults:
+        App\Twig\Components\: 'components/'
+```
+
+### Dynamic Name Treated as a Literal
+
+```twig
+{# WRONG: looks for a component literally named "name" #}
+{% component name %}{% endcomponent %}
+
+{# RIGHT #}
+{% component (name) %}{% endcomponent %}
+<twig:component is="{{ name }}" />
+```
+
 ---
 
 ## Props
@@ -140,7 +199,7 @@ If a value passed to a component doesn't match a declared property, it silently 
 {# WRONG: passing string "true" instead of boolean true #}
 <twig:Toggle enabled="true" />
 
-{# CORRECT: use : prefix for expressions #}
+{# RIGHT: use : prefix for expressions #}
 <twig:Toggle :enabled="true" />
 <twig:Toggle :count="42" />
 <twig:Toggle :items="['a', 'b']" />
@@ -164,7 +223,7 @@ The `:` prefix evaluates the value as a Twig expression. Without it, the value i
 If your component's block name conflicts with a block in the parent layout, unexpected things happen. Use specific names:
 
 ```twig
-{# BETTER: use prefixed or specific block names #}
+{# RIGHT: use prefixed or specific block names #}
 <div {{ attributes }}>
     {% block card_content %}{% endblock %}
 </div>
@@ -184,19 +243,36 @@ If your component's block name conflicts with a block in the parent layout, unex
 </twig:Card>
 ```
 
-### outerScope for Accessing Parent Variables
+### Parent Variables Inside a Component
 
-Inside a component template, the parent's Twig variables are NOT available. Use `outerScope`:
+Caller variables stay outside: a component template sees its props and its own variables. Pass them as props, or use `provide()` / `inject()` for deeply nested components:
 
 ```twig
 {# Parent template #}
 {% set color = 'blue' %}
+
+{# WRONG: Badge.html.twig has no "color" #}
 <twig:Badge />
 
-{# Badge.html.twig -- this.color is NOT "blue" #}
-{# Use outerScope to access parent variables: #}
-<span class="badge badge-{{ outerScope.color }}">{{ label }}</span>
+{# RIGHT #}
+<twig:Badge :color />
 ```
+
+### outerScope in Embedded Content
+
+Content written between component tags is merged with the component's variables, so a name like `this` or `name` refers to the inner component. Reach the surrounding template with `outerScope`:
+
+```twig
+{# templates/components/SuccessAlert.html.twig #}
+{% set name = 'Fabien' %}
+<twig:Alert type="success" name="Bart">
+    {{ name }}                 {# Bart (the Alert prop) #}
+    {{ outerScope.name }}      {# Fabien #}
+    {{ outerScope.this.someProp }} {# a prop of SuccessAlert #}
+</twig:Alert>
+```
+
+Chain `outerScope.outerScope` to go further up.
 
 ---
 
@@ -247,28 +323,30 @@ final class DataTable
 
 ## Computed Properties
 
-### Computed Methods Are Cached Per Render
+### `this.xxx` Runs the Method on Every Access
 
 ```php
 #[AsTwigComponent]
 final class ExpensiveComponent
 {
-    #[ExposeInTemplate]
-    public function expensiveCalculation(): array
+    public function getProducts(): array
     {
-        // This is called ONCE per render, even if used multiple times in template
         return $this->repository->findAll();
     }
 }
 ```
 
 ```twig
-{# Both access the same cached result #}
-{{ this.expensiveCalculation|length }} items
-{% for item in this.expensiveCalculation %}
-    ...
-{% endfor %}
+{# WRONG: two queries #}
+{{ this.products|length }} items
+{% for product in this.products %}...{% endfor %}
+
+{# RIGHT: computed caches the result for the rest of the render #}
+{{ computed.products|length }} items
+{% for product in computed.products %}...{% endfor %}
 ```
+
+Alternatively, `#[ExposeInTemplate]` on the method calls it once and exposes the result as a plain variable (`{{ products }}`).
 
 ---
 
@@ -313,7 +391,7 @@ final class ExpensiveComponent
 php bin/console debug:twig-component
 ```
 
-Lists all registered components, their class, template path, and type (live or not).
+Lists all registered components, their class, template path, and type (Twig or Live).
 
 ### Component Not Rendering
 
