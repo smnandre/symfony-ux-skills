@@ -1,5 +1,20 @@
 # LiveComponent API Reference
 
+## Contents
+
+- [AsLiveComponent Attribute](#aslivecomponent-attribute)
+- [LiveProp](#liveprop)
+- [LiveAction](#liveaction)
+- [Traits](#traits)
+- [Data Attributes](#data-attributes)
+- [Events](#events)
+- [Hooks](#hooks)
+- [JavaScript API](#javascript-api)
+- [Testing](#testing)
+- [Lazy & Defer Loading](#lazy--defer-loading)
+- [LiveResponse](#liveresponse)
+- [Security](#security)
+
 ## AsLiveComponent Attribute
 
 ```php
@@ -68,10 +83,12 @@ public string $query = '';
 public string $query = '';
 // ?q=value
 
-// With alias for history state
-#[LiveProp(writable: true, url: new UrlMapping(as: 'q', history: 'push'))]
+// Map the prop to a path segment instead of a query parameter
+#[LiveProp(writable: true, url: new UrlMapping(mapPath: true))]
 public string $query = '';
 ```
+
+URL updates use `history.replaceState()`: each change replaces the current history entry.
 
 ### onUpdated Callback
 
@@ -194,8 +211,8 @@ final class MyComponent
         // Emit only to parent
         $this->emitUp('eventName');
         
-        // Emit only to named component
-        $this->emitTo('OtherComponent', 'eventName');
+        // Emit only to components with this name (third argument)
+        $this->emit('eventName', ['data' => 'value'], 'OtherComponent');
         
         // Dispatch browser event
         $this->dispatchBrowserEvent('custom:event', ['detail' => 'data']);
@@ -226,12 +243,7 @@ final class MyForm extends AbstractController
     #[LiveAction]
     public function save(): void
     {
-        $this->submitForm();  // Validates and submits
-        
-        if (!$this->getForm()->isValid()) {
-            return;  // Re-renders with errors
-        }
-        
+        $this->submitForm();  // Throws on invalid data: the form re-renders with its errors
         $entity = $this->getForm()->getData();
         // ...
     }
@@ -289,13 +301,17 @@ final class OrderForm extends AbstractController
 <input data-model="fieldName">
 
 {# Modifiers #}
-<input data-model="on(change)|fieldName">     {# Update on change event #}
-<input data-model="on(blur)|fieldName">       {# Update on blur #}
+<input data-model="on(change)|fieldName">     {# Update on change event (blur, Enter) #}
 <input data-model="norender|fieldName">       {# Update without re-render #}
 <input data-model="debounce(500)|fieldName">  {# Debounce in ms #}
 
-{# Validation modifiers #}
-<input data-model="validatedFields" name="email">  {# Validates on change #}
+{# Input validation modifiers: skip the request until the value qualifies #}
+<input data-model="min_length(3)|search">
+<input data-model="max_length(10)|username">
+<input data-model="min_value(18)|max_value(99)|age">
+
+{# Whole form #}
+<form data-model="on(change)|*">
 
 {# Nested properties #}
 <input data-model="user.email">
@@ -318,6 +334,19 @@ final class OrderForm extends AbstractController
 <button data-action="live#$render">Refresh</button>
 ```
 
+### live_action()
+
+Renders the `data-action` and `data-live-*-param` attributes. Returns a `StimulusAttributes` object:
+
+```twig
+<button {{ live_action('save') }}>Save</button>
+<button {{ live_action('delete', {id: item.id}) }}>Delete</button>
+<button {{ live_action('save', {}, {debounce: 300}) }}>Save</button>
+
+{# Spread into a Twig component tag #}
+<twig:Button {{ ...live_action('save') }}>Save</twig:Button>
+```
+
 ### data-loading
 
 ```twig
@@ -329,9 +358,10 @@ final class OrderForm extends AbstractController
 <span data-loading="show">Loading...</span>
 <span data-loading="hide">Content</span>
 
-{# Attributes #}
-<button data-loading="attr(disabled)">
-<input data-loading="attr(readonly)">
+{# Boolean attributes only (no values) #}
+<button data-loading="addAttribute(disabled)">
+<input data-loading="addAttribute(readonly)">
+<button data-loading="removeAttribute(hidden)">
 
 {# Scoped to action #}
 <span data-loading="action(save)|show">Saving...</span>
@@ -339,12 +369,17 @@ final class OrderForm extends AbstractController
 {# Scoped to model #}
 <span data-loading="model(search)|show">Searching...</span>
 
-{# Delay #}
-<span data-loading="delay(200)|show">
+{# Delay before applying (bare delay or a value in ms) #}
+<span data-loading="delay|show">
+<span data-loading="delay(500)|show">
 
-{# Combine #}
-<button data-loading="action(save)|addClass(opacity-50) attr(disabled)">
+{# Combine: a modifier only applies to its own directive #}
+<button data-loading="action(save)|addClass(opacity-50) action(save)|addAttribute(disabled)">
 ```
+
+### aria-busy
+
+The root element gets `aria-busy="true"` while a re-render or action is running. Target it in CSS (`[aria-busy="true"]`) or with Tailwind's `aria-busy:` modifier; `data-loading` stays optional.
 
 ### data-poll
 
@@ -352,11 +387,12 @@ final class OrderForm extends AbstractController
 {# Poll every 2s (default) #}
 <div {{ attributes }} data-poll>
 
-{# Custom delay #}
-<div {{ attributes }} data-poll="delay(5000)">
+{# Custom delay: name $render explicitly #}
+<div {{ attributes }} data-poll="delay(5000)|$render">
 
-{# Call action #}
-<div {{ attributes }} data-poll="action(refresh)">
+{# Call a LiveAction #}
+<div {{ attributes }} data-poll="refresh">
+<div {{ attributes }} data-poll="delay(10000)|refresh">
 ```
 
 ### data-live-ignore
@@ -367,16 +403,32 @@ final class OrderForm extends AbstractController
     <third-party-widget></third-party-widget>
 </div>
 
-{# Ignore children only #}
-<div data-live-ignore="children">
+{# Force an ignored element to re-render: change its parent's id #}
+<div id="widget-{{ version }}">
+    <div data-live-ignore>...</div>
+</div>
 ```
 
-### data-live-id
+### data-skip-morph
 
 ```twig
-{# Stable identity for morphing #}
+{# Overwrite the inner HTML instead of morphing it #}
+<select data-skip-morph>
+    <option>...</option>
+</select>
+```
+
+### id (stable identity)
+
+```twig
+{# Stable identity for morphing list items #}
 {% for item in items %}
-    <div data-live-id="{{ item.id }}">{{ item.name }}</div>
+    <div id="item-{{ item.id }}">{{ item.name }}</div>
+{% endfor %}
+
+{# Child components: the key prop becomes the id #}
+{% for item in items %}
+    <twig:ItemRow :item key="{{ item.id }}" />
 {% endfor %}
 ```
 
@@ -393,8 +445,8 @@ $this->emit('product:saved', ['id' => $id]);
 // Emit only to parent
 $this->emitUp('item:updated');
 
-// Emit to specific component
-$this->emitTo('Cart', 'item:added', ['productId' => $id]);
+// Emit to a specific component: its name is the third argument
+$this->emit('item:added', ['productId' => $id], 'Cart');
 
 // Self emit (triggers own listener)
 $this->emitSelf('refresh');
@@ -461,6 +513,55 @@ public function afterHydrate(): void
 
 ---
 
+## JavaScript API
+
+Reach the component object from a Stimulus controller on (or inside) the component root:
+
+```javascript
+import { Controller } from '@hotwired/stimulus';
+import { getComponent } from '@symfony/ux-live-component';
+
+export default class extends Controller {
+    async initialize() {
+        this.component = await getComponent(this.element);
+
+        this.component.on('render:finished', (component) => {
+            // runs after each re-render (not the initial render)
+        });
+    }
+
+    reset() {
+        this.component.set('query', '');   // set a model
+        this.component.action('save', { id: 42 }); // call a LiveAction
+        this.component.render();           // re-render
+    }
+}
+```
+
+Hooks and their arguments:
+
+| Hook | Arguments |
+|------|-----------|
+| `connect` / `disconnect` | `(component)` |
+| `render:started` | `(html, response, controls: { shouldRender })` |
+| `render:finished` | `(component)` |
+| `response:error` | `(backendResponse, controls: { displayError })` |
+| `loading.state:started` | `(element, request)` |
+| `loading.state:finished` | `(element)` |
+| `model:set` | `(model, value, component)` |
+
+Since Symfony UX 3.6+, in TypeScript, type a callback declared outside `on()` with `ComponentHooks`:
+
+```typescript
+import type { ComponentHooks } from '@symfony/ux-live-component';
+
+const onError: ComponentHooks['response:error'] = (backendResponse, controls) => {
+    controls.displayError = false;
+};
+```
+
+---
+
 ## Testing
 
 ```php
@@ -485,9 +586,11 @@ class MyComponentTest extends KernelTestCase
         
         // Assert render
         $this->assertStringContainsString('laptop', $component->render());
-        
-        // Assert prop
-        $this->assertSame('laptop', $component->get('query'));
+
+        // Assert prop on the component object
+        $this->assertSame('laptop', $component->component()->query);
+
+        // Other helpers: emit(), submitForm(), refresh(), actingAs(), call()->response()
     }
 }
 ```
@@ -507,14 +610,43 @@ class MyComponentTest extends KernelTestCase
 <twig:HeavyComponent loading="lazy">
     <twig:block name="loadingContent"><div class="skeleton">Loading...</div></twig:block>
 </twig:HeavyComponent>
+<twig:HeavyComponent loading="defer" loading-template="spinner.html.twig" />
 
-{# Custom loading attribute in component #}
+{# Wrapper tag (default div) #}
+<twig:HeavyComponent loading="defer" loading-tag="li" />
+
+{# Function syntax #}
+{{ component('HeavyComponent', {loading: 'defer', 'loading-template': 'spinner.html.twig'}) }}
 ```
 
-```php
-#[AsLiveComponent]
-final class HeavyComponent
-{
-    // loading="lazy" or loading="defer" handled automatically
-}
+Or define the placeholder in the component template itself (ignored when `loadingContent` or `loading-template` is set):
+
+```twig
+{# templates/components/HeavyComponent.html.twig #}
+<div {{ attributes }}>...</div>
+
+{% macro placeholder(props) %}
+    <div class="skeleton"></div>
+{% endmacro %}
 ```
+
+---
+
+## LiveResponse
+
+Since Symfony UX 3.5+. Return it from a `LiveAction` or `LiveListener` called over POST; the default action and GET requests throw a `LogicException`:
+
+| Method | Effect |
+|--------|--------|
+| `LiveResponse::downloadUrl(string $url)` | The browser downloads from that URL; the component re-renders. Preferred |
+| `LiveResponse::downloadFile(mixed $content, ?string $filename = null, ?string $contentType = null, ?int $size = null)` | Sends the file with the response. `$content`: string (contents, never a path), `\SplFileInfo` (filename and size deduced), resource or `\Closure` (streamed) |
+| `LiveResponse::remove()` | Disconnects the component and takes its root element off the page. The element carries `data-live-removing` while a CSS transition/animation runs |
+| `LiveResponse::noRender()` | Since Symfony UX 3.8+. Sends back the new props and events with an empty element: the page keeps its HTML until the next render. For state the template does not show; `data-model` fields still update in the browser, and children get new props only when the parent renders |
+
+In a batch of actions, a download does not interrupt the batch; when several actions return a `LiveResponse`, the last one wins. The render is skipped only when every action of the batch returns `noRender()`.
+
+---
+
+## Security
+
+LiveComponent requests are protected against CSRF by requiring both `Accept: application/vnd.live-component+html` and `X-Requested-With: XMLHttpRequest`, combined with browser same-origin and CORS rules. The bundled Stimulus controller sends both headers. Clients calling the endpoint cross-origin must allow `X-Requested-With` in `Access-Control-Allow-Headers`, and `Access-Control-Allow-Origin` must stay restricted to your own origins. There is no `csrf` option on `#[AsLiveComponent]` anymore: these headers and the browser's same-origin rules do the job.

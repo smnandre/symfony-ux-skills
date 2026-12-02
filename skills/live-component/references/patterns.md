@@ -2,6 +2,18 @@
 
 Common patterns for building reactive components.
 
+## Contents
+
+- [Live Search](#live-search)
+- [Editable List (CRUD)](#editable-list-crud)
+- [Form with Validation](#form-with-validation)
+- [Dependent Selects](#dependent-selects)
+- [Modal with Form](#modal-with-form)
+- [Auto-Save](#auto-save)
+- [Voting Component](#voting-component)
+- [Parent-Child Communication](#parent-child-communication)
+- [Official Demos](#official-demos)
+
 ---
 
 ## Live Search
@@ -23,11 +35,24 @@ final class ProductSearch
 
     public function __construct(
         private readonly ProductRepository $products,
+        private readonly CategoryRepository $categories,
     ) {}
     
     public function resetPage(): void
     {
         $this->page = 1;
+    }
+
+    #[LiveAction]
+    public function loadMore(): void
+    {
+        ++$this->page;
+    }
+
+    /** @return Category[] */
+    public function getCategories(): array
+    {
+        return $this->categories->findAll();
     }
     
     public function getResults(): Paginator
@@ -52,7 +77,7 @@ final class ProductSearch
         
         <select data-model="category">
             <option value="">All Categories</option>
-            {% for cat in categories %}
+            {% for cat in this.categories %}
                 <option value="{{ cat.id }}">{{ cat.name }}</option>
             {% endfor %}
         </select>
@@ -72,7 +97,7 @@ final class ProductSearch
         <button 
             data-action="live#action"
             data-live-action-param="loadMore"
-            data-loading="attr(disabled)"
+            data-loading="addAttribute(disabled)"
         >
             Load More
         </button>
@@ -91,6 +116,7 @@ final class TodoList
     use DefaultActionTrait;
     use ComponentToolsTrait;
     
+    /** @var Todo[] */
     #[LiveProp]
     public array $todos = [];
     
@@ -164,6 +190,11 @@ final class TodoList
         $todo->toggle();
         $this->repository->save($todo);
     }
+
+    private function findTodo(int $id): Todo
+    {
+        return $this->repository->find($id) ?? throw new NotFoundHttpException();
+    }
 }
 ```
 
@@ -180,7 +211,7 @@ final class TodoList
     
     <ul>
         {% for todo in todos %}
-            <li data-live-id="{{ todo.id }}">
+            <li id="todo-{{ todo.id }}">
                 {% if editingId == todo.id %}
                     <input 
                         type="text" 
@@ -248,11 +279,6 @@ final class ContactForm extends AbstractController
     public function submit(MailerInterface $mailer): void
     {
         $this->submitForm();
-        
-        if (!$this->getForm()->isValid()) {
-            return;
-        }
-        
         $data = $this->getForm()->getData();
         
         // Send email...
@@ -279,9 +305,7 @@ final class ContactForm extends AbstractController
         
         <div class="form-group">
             {{ form_label(form.email) }}
-            {{ form_widget(form.email, {
-                attr: {'data-model': 'on(blur)|validatedFields'}
-            }) }}
+            {{ form_widget(form.email) }}
             {{ form_errors(form.email) }}
         </div>
         
@@ -291,7 +315,7 @@ final class ContactForm extends AbstractController
             {{ form_errors(form.message) }}
         </div>
         
-        <button type="submit" data-loading="attr(disabled)">
+        <button type="submit" data-loading="addAttribute(disabled)">
             <span data-loading="hide">Send Message</span>
             <span data-loading="show">Sending...</span>
         </button>
@@ -416,11 +440,6 @@ final class CreateItemModal extends AbstractController
     public function save(EntityManagerInterface $em): void
     {
         $this->submitForm();
-        
-        if (!$this->getForm()->isValid()) {
-            return;
-        }
-        
         $item = $this->getForm()->getData();
         $em->persist($item);
         $em->flush();
@@ -458,7 +477,7 @@ final class CreateItemModal extends AbstractController
                 <button type="button" data-action="live#action" data-live-action-param="close">
                     Cancel
                 </button>
-                <button type="submit" data-loading="attr(disabled)">
+                <button type="submit" data-loading="addAttribute(disabled)">
                     Create
                 </button>
             </footer>
@@ -509,9 +528,9 @@ final class AutoSaveEditor
 ```twig
 <div {{ attributes }}>
     <textarea 
-        data-model="debounce(1000)|content"
+        data-model="norender|content"
         data-action="input->live#action"
-        data-live-action-param="save"
+        data-live-action-param="debounce(1000)|save"
     >{{ content }}</textarea>
     
     <div class="status">
@@ -556,7 +575,7 @@ final class VoteButton
 ```
 
 ```twig
-<div {{ attributes }} class="vote-buttons">
+<div {{ attributes.defaults({class: 'vote-buttons'}) }}>
     <button 
         data-action="live#action"
         data-live-action-param="vote"
@@ -593,6 +612,7 @@ final class ShoppingCart
 {
     use DefaultActionTrait;
     
+    /** @var CartItem[] */
     #[LiveProp]
     public array $items = [];
     
@@ -625,7 +645,7 @@ final class ShoppingCart
 
 ```php
 #[AsLiveComponent]
-final class CartItem
+final class CartItemRow
 {
     use DefaultActionTrait;
     use ComponentToolsTrait;
@@ -657,3 +677,33 @@ final class CartItem
     }
 }
 ```
+
+## Official Demos
+
+The [LiveComponent demo catalog](https://ux.symfony.com/demos/live-component) includes the source code for each example.
+
+### Forms and Editing
+
+- [Auto-Validating Form](https://ux.symfony.com/demos/live-component/auto-validating-form)
+- [Dependent Form Fields](https://ux.symfony.com/demos/live-component/dependent-form-fields)
+- [Embedded CollectionType Form](https://ux.symfony.com/demos/live-component/form-collection-type)
+- [Inline Editing](https://ux.symfony.com/demos/live-component/inline-edit)
+- [Invoice Creator](https://ux.symfony.com/demos/live-component/invoice)
+- [Product Form with Category Modal](https://ux.symfony.com/demos/live-component/product-form)
+- [Uploading Files with a LiveAction](https://ux.symfony.com/demos/live-component/upload)
+
+### Actions and Lists
+
+- [Up and Down Voting](https://ux.symfony.com/demos/live-component/voting)
+- [Removing a Component](https://ux.symfony.com/demos/live-component/live-remove)
+- [Downloading Files](https://ux.symfony.com/demos/live-component/live-download)
+- [Infinite Scroll on Demand](https://ux.symfony.com/demos/live-component/infinite-scroll)
+- [Automatic Infinite Scroll](https://ux.symfony.com/demos/live-component/infinite-scroll-2)
+- [Live Memory Card Game](https://ux.symfony.com/demos/live-memory/)
+
+### Integrations
+
+- [Auto-Updating Chart](https://ux.symfony.com/demos/live-component/chartjs)
+- [Live Pagination](https://ux.symfony.com/demos/pagination/live-pagination)
+- [Live Avatar with UX Upload](https://ux.symfony.com/demos/upload/live-avatar)
+- [Inspect live props, relationships and events with UX Inspector](https://ux.symfony.com/inspector#demo)
