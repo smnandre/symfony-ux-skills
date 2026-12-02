@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [ "*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  skills:
+    name: "Agent Skills specification"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v7
+
+      - name: "Setup Python 3.13"
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: "Install the validator"
+        run: pip install skills-ref==0.1.1
+
+      - name: "Validate skills"
+        run: |
+          for dir in skills/*/; do
+            agentskills validate "$dir"
+          done
