@@ -69,14 +69,6 @@ mkdir -p ~/.gemini/skills && cp -r skills/* ~/.gemini/skills/
 mkdir -p .codex/skills && cp -r skills/* .codex/skills/
 ```
 
-Then optionally copy the context file for your platform to your project root:
-
-```bash
-cp CLAUDE.md /path/to/project/   # Claude Code
-cp AGENTS.md /path/to/project/   # OpenAI Codex
-cp GEMINI.md /path/to/project/   # Gemini CLI
-```
-
 ## How it works
 
 Agent skills are structured knowledge files that teach AI coding agents *how* to use a library. Instead of relying on training data (which may be outdated or incomplete), the agent reads the skill at runtime and gets accurate, version-specific guidance: API references, common patterns, and known gotchas.
@@ -91,25 +83,11 @@ This means the agent only pulls in what it needs, keeping context windows lean.
 
 Built on the [Agent Skills](https://agentskills.io/specification) open standard. Compatible with **Claude Code**, **Gemini CLI**, **OpenAI Codex**, **Cursor**, **Windsurf**, and any platform that supports `SKILL.md`.
 
-## Project context files
-
-Optional files for your project root. They give the agent a quick decision tree and key rules so it knows which skill to reach for.
-
-| File | Platform |
-|---|---|
-| `CLAUDE.md` | Claude Code |
-| `AGENTS.md` | OpenAI Codex |
-| `GEMINI.md` | Gemini CLI |
-| `llms.txt` | Web / any LLM ([llmstxt.org](https://llmstxt.org)) |
-
 ## Repository structure
 
 ```
 .
-├── CLAUDE.md                   # Context file for Claude Code
-├── AGENTS.md                   # Context file for OpenAI Codex
 ├── GEMINI.md                   # Context file for Gemini CLI
-├── llms.txt                    # Context file for web / LLMs
 ├── .claude-plugin/
 │   └── plugin.json             # Claude Code plugin manifest
 ├── gemini-extension.json       # Gemini CLI extension manifest
@@ -166,4 +144,4 @@ Simon Andre -- [smnandre.dev](https://smnandre.dev) -- [GitHub](https://github.c
 
 ## License
 
-MIT
+MIT. See [NOTICE](NOTICE) for the Symfony trademark and logo policy.
