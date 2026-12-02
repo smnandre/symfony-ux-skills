@@ -1,6 +1,5 @@
 {
   "name": "symfony-ux-skills",
-  "version": "1.2.0",
-  "description": "AI agent skills for the Symfony UX frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent, Icons, and Map.",
-  "contextFileName": "GEMINI.md"
+  "version": "3.8.0",
+  "description": "AI agent skills for the Symfony UX 3.x frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent and the UX packages (Icons, Map, Autocomplete, Upload, Translator, Pagination, Image, CSS, CalendarLink, Router, Inspector, Chart.js, Notify, Native, Toolkit)."
 }
