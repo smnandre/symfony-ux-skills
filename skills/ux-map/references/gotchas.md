@@ -1,5 +1,17 @@
 # UX Map Gotchas & Debugging
 
+## Contents
+
+- [Map Not Showing](#map-not-showing)
+- [Google Maps Issues](#google-maps-issues)
+- [Markers Not Visible](#markers-not-visible)
+- [LiveComponent Map Issues](#livecomponent-map-issues)
+- [Event Listener Issues](#event-listener-issues)
+- [Polygon Gotchas](#polygon-gotchas)
+- [Circle Radius](#circle-radius)
+- [Twig Component JSON Format](#twig-component-json-format)
+- [Performance: Many Markers](#performance-many-markers)
+
 ## Map Not Showing
 
 ### Missing Height
@@ -10,10 +22,10 @@ The map container **must** have an explicit height. Without it, the div collapse
 {# WRONG: no height, map invisible #}
 {{ ux_map(map) }}
 
-{# CORRECT: explicit height #}
+{# RIGHT: explicit height #}
 {{ ux_map(map, {style: 'height: 400px;'}) }}
 
-{# CORRECT: via CSS class #}
+{# RIGHT: via CSS class #}
 {{ ux_map(map, {class: 'h-96'}) }}
 ```
 
@@ -25,7 +37,7 @@ composer require symfony/ux-map
 composer require symfony/ux-leaflet-map    # OR symfony/ux-google-map
 ```
 
-Without a renderer, the map will not render.
+The map renders once a renderer package is installed.
 
 ### Wrong DSN
 
@@ -33,12 +45,12 @@ Without a renderer, the map will not render.
 # .env
 # WRONG:
 UX_MAP_DSN=leaflet
-# CORRECT:
+# RIGHT:
 UX_MAP_DSN=leaflet://default
 
 # WRONG (Google):
 UX_MAP_DSN=google://default
-# CORRECT (Google requires API key):
+# RIGHT (Google requires API key):
 UX_MAP_DSN=google://YOUR_API_KEY@default
 ```
 
@@ -79,7 +91,7 @@ ux_map:
 
 ### fitBoundsToMarkers Not Called
 
-If markers are outside the initial viewport, they won't be visible:
+Markers outside the initial viewport stay hidden until the user pans: fit the bounds to them.
 
 ```php
 // WRONG: center is in Paris, marker is in London, zoom too high
@@ -88,14 +100,14 @@ $map = (new Map())
     ->zoom(15);
 $map->addMarker(new Marker(position: new Point(51.5074, -0.1278)));
 
-// CORRECT: auto-fit to show all markers
+// RIGHT: auto-fit to show all markers
 $map = (new Map())
     ->center(new Point(48.8566, 2.3522))
     ->zoom(12)
     ->fitBoundsToMarkers();  // Adjusts viewport to show all markers
 ```
 
-If there are **zero markers**, `fitBoundsToMarkers()` has no effect -- the map falls back to the `center` and `zoom` values. Always set both as defaults.
+If there are **zero markers**, `fitBoundsToMarkers()` has no effect: the map falls back to the `center` and `zoom` values. Always set both as defaults.
 
 ### Wrong Coordinate Order
 
@@ -103,11 +115,11 @@ If there are **zero markers**, `fitBoundsToMarkers()` has no effect -- the map f
 // WRONG: longitude first
 new Point(2.3522, 48.8566);
 
-// CORRECT: latitude first, then longitude
+// RIGHT: latitude first, then longitude
 new Point(48.8566, 2.3522);
 ```
 
-`Point` takes `(latitude, longitude)` -- the same order as Google Maps, but opposite of GeoJSON.
+`Point` takes `(latitude, longitude)`: the same order as Google Maps, but opposite of GeoJSON.
 
 ---
 
@@ -125,7 +137,7 @@ final class MapComponent
     public function getMap(): Map { ... }  // Won't work reactively
 }
 
-// CORRECT: use the trait
+// RIGHT: use the trait
 #[AsLiveComponent]
 final class MapComponent
 {
@@ -144,7 +156,7 @@ The trait requires implementing `instantiateMap()`:
 // WRONG: method name
 protected function createMap(): Map { ... }
 
-// CORRECT: exact method name
+// RIGHT: exact method name
 protected function instantiateMap(): Map { ... }
 ```
 
@@ -154,7 +166,7 @@ protected function instantiateMap(): Map { ... }
 {# WRONG: using a variable #}
 {{ ux_map(map, {style: 'height: 400px;'}) }}
 
-{# CORRECT: using this.map (from the trait) #}
+{# RIGHT: using this.map (from the trait) #}
 {{ ux_map(this.map, {style: 'height: 400px;'}) }}
 ```
 
@@ -164,13 +176,13 @@ protected function instantiateMap(): Map { ... }
 
 ### Event Not Firing
 
-Events are dispatched on the map's container element, not on `document` or `window`:
+Not on `document` or `window`: events are dispatched on the map's container element.
 
 ```javascript
 // WRONG: listening on document
 document.addEventListener('ux:map:connect', handler);
 
-// CORRECT: listening on the map element
+// RIGHT: listening on the map element
 this.element.addEventListener('ux:map:connect', handler);
 ```
 
@@ -215,7 +227,7 @@ export default class extends Controller {
 Polygons are automatically closed (the last point connects to the first). You do NOT need to repeat the first point:
 
 ```php
-// CORRECT: 3 points, polygon auto-closes
+// RIGHT: 3 points, polygon auto-closes
 new Polygon(points: [
     new Point(48.87, 2.33),
     new Point(48.87, 2.37),
@@ -239,7 +251,7 @@ Polygons require at least 3 points. Polylines require at least 2 points.
 
 ## Circle Radius
 
-The radius is in **meters**, not pixels or degrees:
+Neither pixels nor degrees: the radius is in **meters**.
 
 ```php
 // 500 meters
@@ -262,7 +274,7 @@ When using the `<twig:ux:map>` component, markers and other data must be valid J
 {# WRONG: single quotes in JSON #}
 <twig:ux:map :markers="[{'position': [48.85, 2.35]}]" />
 
-{# CORRECT: proper JSON with double quotes #}
+{# RIGHT: proper JSON with double quotes #}
 <twig:ux:map :markers='[{"position": [48.85, 2.35]}]' />
 ```
 
@@ -274,8 +286,8 @@ Note the outer quotes are single `'...'` so that JSON double quotes work inside.
 
 For maps with hundreds of markers, consider:
 
-1. **Server-side clustering** -- group nearby markers in PHP before sending
-2. **Loading markers via AJAX** -- use a Stimulus controller to fetch markers based on viewport
-3. **LiveComponent with pagination** -- load a subset based on the visible area
+1. **Server-side clustering**: group nearby markers in PHP before sending
+2. **Loading markers via AJAX**: use a Stimulus controller to fetch markers based on viewport
+3. **LiveComponent with pagination**: load a subset based on the visible area
 
 The default approach sends all markers as JSON in the HTML, which works well up to ~200-300 markers.
