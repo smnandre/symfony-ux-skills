@@ -2,6 +2,19 @@
 
 Common pitfalls and solutions when working with Turbo.
 
+## Contents
+
+- [Frame Matching Issues](#frame-matching-issues)
+- [Caching Problems](#caching-problems)
+- [Form Submission Issues](#form-submission-issues)
+- [JavaScript Initialization](#javascript-initialization)
+- [Stream Issues](#stream-issues)
+- [URL and History Issues](#url-and-history-issues)
+- [Lazy Loading Gotchas](#lazy-loading-gotchas)
+- [Performance Tips](#performance-tips)
+- [Debugging](#debugging)
+- [Mercure Issues](#mercure-issues)
+
 ---
 
 ## Frame Matching Issues
@@ -12,10 +25,10 @@ Common pitfalls and solutions when working with Turbo.
 <!-- Request from frame id="products" -->
 <!-- Response MUST contain matching frame -->
 
-<!-- ❌ Error: frame not found -->
+<!-- WRONG: Error: frame not found -->
 <div>Product details...</div>
 
-<!-- ✅ Correct -->
+<!-- RIGHT -->
 <turbo-frame id="products">
     Product details...
 </turbo-frame>
@@ -37,11 +50,11 @@ document.addEventListener('turbo:frame-missing', (event) => {
 ### Frame ID Uniqueness
 
 ```html
-<!-- ❌ Duplicate IDs cause issues -->
+<!-- WRONG: Duplicate IDs cause issues -->
 <turbo-frame id="item">Item 1</turbo-frame>
 <turbo-frame id="item">Item 2</turbo-frame>
 
-<!-- ✅ Use unique IDs -->
+<!-- RIGHT: Use unique IDs -->
 <turbo-frame id="item_1">Item 1</turbo-frame>
 <turbo-frame id="item_2">Item 2</turbo-frame>
 ```
@@ -98,10 +111,10 @@ Note: `data-turbo-permanent` requires stable `id` attribute.
 ### Form Not Submitting via Turbo
 
 ```html
-<!-- ❌ External action bypasses Turbo by default -->
+<!-- WRONG: External action bypasses Turbo by default -->
 <form action="https://external.com/submit">
 
-<!-- ✅ Force Turbo (if needed) -->
+<!-- RIGHT: Force Turbo (if needed) -->
 <form action="https://external.com/submit" data-turbo="true">
 
 <!-- Or explicitly disable -->
@@ -111,17 +124,17 @@ Note: `data-turbo-permanent` requires stable `id` attribute.
 ### Redirect After Form Submission
 
 ```php
-// ❌ Wrong: returns redirect to frame, breaks
+// WRONG: returns redirect to frame, breaks
 return $this->redirectToRoute('list');
 
-// ✅ For frame submissions, return frame content
+// RIGHT: For frame submissions, return frame content
 // or use 303 redirect (Turbo follows it)
 return $this->redirectToRoute('list', [], Response::HTTP_SEE_OTHER);
 ```
 
 ### Stream Response for Non-GET Forms
 
-Turbo automatically expects stream responses for POST/PUT/DELETE forms. If not returning streams:
+Turbo automatically expects stream responses for POST/PUT/DELETE forms. When the response is a regular page:
 
 ```php
 // Standard HTML response (redirect or render)
@@ -160,17 +173,17 @@ public function create(Request $request): Response
 Turbo doesn't re-execute `<script>` tags in body. Use events:
 
 ```javascript
-// ❌ Only runs on first page load
+// WRONG: Only runs on first page load
 document.addEventListener('DOMContentLoaded', () => {
     initializeWidgets();
 });
 
-// ✅ Runs after every Turbo navigation
+// RIGHT: Runs after every Turbo navigation
 document.addEventListener('turbo:load', () => {
     initializeWidgets();
 });
 
-// ✅ Even better: use Stimulus
+// RIGHT: Even better: use Stimulus
 // Controllers automatically connect/disconnect
 ```
 
@@ -226,7 +239,7 @@ $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 ### Target Not Found
 
 ```html
-<!-- ❌ Target doesn't exist -->
+<!-- WRONG: Target doesn't exist -->
 <turbo-stream action="append" target="nonexistent">
     <template>Content</template>
 </turbo-stream>
@@ -239,7 +252,7 @@ $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 ### Multiple Streams in Response
 
 ```twig
-{# ✅ Multiple streams work fine #}
+{# RIGHT: Multiple streams work fine #}
 <turbo-stream action="append" target="items">
     <template>...</template>
 </turbo-stream>
@@ -318,7 +331,7 @@ Workaround:
 ### Avoid Large Stream Responses
 
 ```twig
-{# ❌ Sending entire list #}
+{# WRONG: Sending entire list #}
 <turbo-stream action="replace" target="items">
     <template>
         {% for item in all_items %}
@@ -327,7 +340,7 @@ Workaround:
     </template>
 </turbo-stream>
 
-{# ✅ Send only the new item #}
+{# RIGHT: Send only the new item #}
 <turbo-stream action="append" target="items">
     <template>
         {{ include('item/_item.html.twig', {item: new_item}) }}
@@ -421,28 +434,46 @@ class Message { }
 ```
 
 ```twig
-{# ❌ Arbitrary topic: does not match the #[Broadcast] topic #}
+{# WRONG: arbitrary topic: does not match the #[Broadcast] topic #}
 <twig:Turbo:Stream:From topics="chat" />
 
-{# ❌ Single backslashes: Twig 3 drops them, the topic becomes "AppEntityMessage" #}
+{# WRONG: single backslashes: Twig 3 drops them, the topic becomes "AppEntityMessage" #}
 <twig:Turbo:Stream:From topics="App\Entity\Message" />
 
-{# ✅ Class name with doubled backslashes #}
+{# RIGHT: class name with doubled backslashes #}
 <twig:Turbo:Stream:From topics="App\\Entity\\Message" />
 ```
 
-The class name must be exact: otherwise (unknown class, wrong case, leading backslash) the topic never matches, with no error.
+With an unknown class, wrong case or leading backslash, the topic silently stops matching: write the exact class name.
 
 Also check that the Mercure hub is running, and that the class is a Doctrine entity: only entities flushed by Doctrine are broadcast. If nothing changes in the page, check that the stream targets exist in the DOM (`message_{{ id }}` ↔ `id="message_{{ message.id }}"`): Turbo ignores actions on missing elements. A missing broadcast template or block does not fail silently: it throws when the entity is flushed.
 
 ### `turbo_stream_listen()` Is Deprecated
 
 ```twig
-{# ❌ Deprecated since Symfony UX 3.1; since Symfony UX 3.6, throws on a Mercure protocol 1.0 hub (the MercureBundle 0.6+ default) #}
+{# WRONG: deprecated since Symfony UX 3.1; since Symfony UX 3.6, throws on a Mercure protocol 1.0 hub (the MercureBundle 0.6+ default) #}
 {{ turbo_stream_listen('App\\Entity\\Message') }}
 
-{# ✅ #}
+{# RIGHT: the component #}
 <twig:Turbo:Stream:From topics="App\\Entity\\Message" />
+```
+
+### Private Stream Fails on Another Domain
+
+A private source needs an authorization cookie for the page's domain. Rendering fails when that cookie cannot be created, unless you opt out: Set `turbo.mercure.ignore_cookie_domain_errors: true` to render nothing and log a warning instead.
+
+### Stream Source Placement
+
+```twig
+{# WRONG: in <head>, persists across navigation and duplicates #}
+<head>
+    <twig:Turbo:Stream:From topics="chat" />
+</head>
+
+{# RIGHT: in <body>, properly managed #}
+<body>
+    <twig:Turbo:Stream:From topics="chat" />
+</body>
 ```
 
 ### Keeping the Connection Across Pages

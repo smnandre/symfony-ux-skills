@@ -2,11 +2,26 @@
 
 Common patterns for Turbo Frames and Streams in Symfony applications.
 
+## Contents
+
+- [Inline Editing](#inline-editing)
+- [Search with Live Results](#search-with-live-results)
+- [Tabs](#tabs)
+- [Modal Dialog](#modal-dialog)
+- [Pagination](#pagination)
+- [Form with Multiple Updates (Streams)](#form-with-multiple-updates-streams)
+- [Delete with Confirmation](#delete-with-confirmation)
+- [Real-time Updates with Mercure](#real-time-updates-with-mercure)
+- [Lazy Loading Sections](#lazy-loading-sections)
+- [Infinite Scroll](#infinite-scroll)
+- [Form Validation Errors](#form-validation-errors)
+- [Toast Notifications](#toast-notifications)
+
 ---
 
 ## Inline Editing
 
-Edit items in place without page navigation.
+Edit items in place, on the same page.
 
 ### Template (list view)
 
@@ -356,12 +371,16 @@ class Message
 <div id="message_{{ message.id }}">{{ message.content }}</div>
 ```
 
+To follow a single entity instead, pass it: `{{ turbo_stream_from(message) }}`.
+
 ### Broadcast Templates
+
+The template receives the changed entity as `entity` and its identifier as `id`:
 
 ```twig
 {# templates/broadcast/Message.stream.html.twig #}
 {# Rendered when the entity is created, updated or removed. #}
-{# Receives `entity`, `id` and `action`: there is no `message` variable. #}
+{# Receives only `entity`, `id` and `action`. #}
 
 {% block create %}
 <turbo-stream action="append" target="messages">
@@ -379,6 +398,24 @@ class Message
 <turbo-stream action="remove" target="message_{{ id }}">
 </turbo-stream>
 {% endblock %}
+```
+
+### Publishing to a Custom Topic
+
+Without Doctrine, publish a rendered stream template yourself:
+
+```php
+use Symfony\Component\Mercure\HubInterface;
+use Symfony\Component\Mercure\Update;
+
+$hub->publish(new Update(
+    'chat',
+    $this->renderView('chat/message.stream.html.twig', ['message' => $message]),
+));
+```
+
+```twig
+<twig:Turbo:Stream:From topics="chat" />
 ```
 
 ---
@@ -459,7 +496,7 @@ document.addEventListener('turbo:frame-load', (event) => {
 
 ## Form Validation Errors
 
-Show validation errors without full page reload.
+Show validation errors in place, keeping the rest of the page.
 
 ### Controller
 
@@ -469,14 +506,13 @@ public function register(Request $request): Response
 {
     $form = $this->createForm(RegistrationType::class);
     $form->handleRequest($request);
-    
+
     if ($form->isSubmitted() && $form->isValid()) {
-        // Success - redirect
-        return $this->redirectToRoute('dashboard');
+        // Save the registration.
+        return $this->redirectToRoute('dashboard', status: Response::HTTP_SEE_OTHER);
     }
-    
-    // GET or validation failed - render form
-    // Frame request gets just the form
+
+    // Passing the form to render() gives an invalid submission a 422 status.
     return $this->render('auth/register.html.twig', [
         'form' => $form,
     ]);
@@ -486,20 +522,18 @@ public function register(Request $request): Response
 ### Template
 
 ```twig
-{# Full page wraps form in frame #}
+{# auth/register.html.twig #}
 {% extends 'base.html.twig' %}
 
 {% block body %}
     <h1>Register</h1>
-    
-    <turbo-frame id="register-form">
-        {{ include('auth/_register_form.html.twig') }}
-    </turbo-frame>
+
+    {{ include('auth/_register_form.html.twig') }}
 {% endblock %}
 ```
 
 ```twig
-{# Partial form template #}
+{# auth/_register_form.html.twig #}
 <turbo-frame id="register-form">
     {{ form_start(form) }}
         {{ form_row(form.email) }}
@@ -509,7 +543,7 @@ public function register(Request $request): Response
 </turbo-frame>
 ```
 
-Validation errors re-render only the form frame.
+Turbo extracts the form frame from the 422 response. The redirect target should render the same frame if it updates only that region. For a full-page redirect to the dashboard in this example, include `<meta name="turbo-visit-control" content="reload">` in the dashboard document head. See the [Turbo Frames handbook](https://turbo.hotwired.dev/handbook/frames#breaking-out-from-a-frame).
 
 ---
 

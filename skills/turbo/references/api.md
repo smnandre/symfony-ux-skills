@@ -1,10 +1,11 @@
 # Turbo API Reference
 
-## Table of Contents
+## Contents
 
 - [Turbo Drive](#turbo-drive)
 - [Turbo Frames](#turbo-frames)
 - [Turbo Streams](#turbo-streams)
+- [Symfony Helpers](#symfony-helpers)
 - [Data Attributes](#data-attributes)
 - [Meta Tags](#meta-tags)
 - [Events](#events)
@@ -162,7 +163,7 @@ In Twig templates, use `turbo_is_frame_request()` and `turbo_frame_request_id()`
 
 ### Minimal Frame Layout
 
-A frame response can be a full page: Turbo swaps in the matching `<turbo-frame>` and discards the rest of the `<body>`, so most frame responses need nothing special.
+A frame response can be a full page: Turbo swaps in the matching `<turbo-frame>` and discards the rest of the `<body>`, so most frame responses work as regular pages.
 
 If rendering the full page layout for a frame is wasteful, you can skip it. But Turbo still reads the response `<head>` (e.g. `turbo_page_requires_reload()` turns the frame navigation into a full page visit), and without any layout, the template has nowhere to put it.
 
@@ -183,7 +184,7 @@ Since Symfony UX 3.1+, extend the minimal frame layout instead. It renders a bar
 {% endblock %}
 ```
 
-Use it only for templates rendered for frame requests: a page opened directly (e.g. on reload after `data-turbo-action="advance"`) would have no CSS or JS. For a template served both ways:
+Use it only for templates rendered for frame requests: a page opened directly (e.g. on reload after `data-turbo-action="advance"`) would miss its CSS and JS, which live in the full layout. For a template served both ways:
 
 ```twig
 {% extends turbo_is_frame_request() ? '@Turbo/layouts/frame.html.twig' : 'base.html.twig' %}
@@ -273,44 +274,25 @@ If the frame navigation is promoted to a visit (`data-turbo-action="advance"` or
 **1. HTTP Response (form submission)**
 
 ```php
-// Controller returns stream response
-$request->setRequestFormat(TurboBundle::STREAM_FORMAT);
-return $this->render('item/create.stream.html.twig');
+// Controller returns a stream response when Turbo asks for one
+if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+    $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+    return $this->render('item/create.stream.html.twig');
+}
+
+return $this->redirectToRoute('item_index', status: Response::HTTP_SEE_OTHER);
 ```
 
-**2. WebSocket / SSE (real-time)**
-
-```html
-<turbo-stream-source src="wss://example.com/updates">
-</turbo-stream-source>
-```
-
-Since Symfony UX 3.1+, subscribe with Mercure through the `<twig:Turbo:Stream:From>` component (requires `symfony/ux-twig-component`) or the `turbo_stream_from()` function:
+**2. Mercure (real-time)**
 
 ```twig
-{# Plain topic, published with HubInterface::publish() #}
-<twig:Turbo:Stream:From topics="chat" />
-
-{# Every entity of a #[Broadcast] class (double the backslashes) #}
-<twig:Turbo:Stream:From topics="App\\Entity\\Message" />
-
-{# One entity #}
-{{ turbo_stream_from(message) }}
-
-{# Private updates, on a specific hub #}
-{{ turbo_stream_from('chat', private: true, transport: 'hub2') }}
+<twig:Turbo:Stream:From topics="topic" />
+{# or #}
+{{ turbo_stream_from('topic') }}
 ```
 
-| Option | Description |
-|--------|-------------|
-| `topics` | Topic, entity, entity class name, or a list of them |
-| `private` | Sets the Mercure authorization cookie and connects with credentials, to receive private updates; the page and the hub must share the same second-level domain, otherwise rendering throws |
-| `transport` | Mercure hub to use, when several are configured |
-| `subscribe` | Since Symfony UX 3.7+: extra topics granted by the authorization cookie (requires `private`). The browser keeps one cookie per hub and the last rendered page wins: list every topic the user may receive, so that other open pages keep theirs |
-
-Since Symfony UX 3.7+, other attributes of the component are rendered on the `<turbo-mercure-stream-source>` element; with the function, pass them in the `attributes` argument (`src` and `private` are reserved).
-
-Since Symfony UX 3.6+, subscribing to an entity class also works on a Mercure protocol 1.0 hub (the MercureBundle 0.6+ default).
+See [Mercure](#mercure) below for every option. A raw `<turbo-stream-source src="wss://...">` still works for a WebSocket or SSE endpoint you run yourself.
 
 **3. Inline in Page**
 
@@ -327,6 +309,69 @@ Content-Type: text/vnd.turbo-stream.html
 ```
 
 Symfony sets this automatically with `TurboBundle::STREAM_FORMAT`.
+
+---
+
+## Symfony Helpers
+
+### Frame Requests
+
+| API | Returns |
+|-----|---------|
+| `TurboFrame::isFrameRequest()` (service) | `true` when the request comes from a Turbo Frame |
+| `TurboFrame::getRequestId()` (service) | The requesting frame's `id`, or `null` |
+| `turbo_is_frame_request()` (Twig) | Same as `isFrameRequest()` |
+| `turbo_frame_request_id()` (Twig) | Same as `getRequestId()` |
+| `@Turbo/layouts/frame.html.twig` | Minimal layout for frame responses, with `head` and `body` blocks |
+
+### Mercure
+
+Since Symfony UX 3.1+, `<twig:Turbo:Stream:From>` (requires `symfony/ux-twig-component`) and `turbo_stream_from()` render a `<turbo-mercure-stream-source>` custom element that subscribes to Mercure and applies incoming stream messages.
+
+| Option | Description |
+|--------|-------------|
+| `topics` | Topic, entity, entity class name, or a list of them |
+| `private` | Sets the Mercure authorization cookie and connects with credentials, to receive private updates; the page and the hub must share the same second-level domain, otherwise rendering throws |
+| `transport` | Mercure hub to use, when several are configured |
+| `subscribe` | Since Symfony UX 3.7+: extra topics granted by the authorization cookie (requires `private`). The browser keeps one cookie per hub and the last rendered page wins: list every topic the user may receive, so that other open pages keep theirs |
+
+```twig
+{# String topic #}
+<twig:Turbo:Stream:From topics="chat" />
+
+{# One entity (with #[Broadcast]) #}
+{{ turbo_stream_from(task) }}
+
+{# Every entity of a class: double the backslashes #}
+<twig:Turbo:Stream:From topics="App\\Entity\\Book" />
+
+{# Several topics #}
+<twig:Turbo:Stream:From topics="{{ ['topic_a', 'topic_b'] }}" />
+
+{# Private topic: sends credentials with the EventSource #}
+<twig:Turbo:Stream:From topics="chat" private />
+
+{# Specific Mercure hub #}
+{{ turbo_stream_from('App\\Entity\\Book', transport: 'hub2') }}
+```
+
+Since Symfony UX 3.7+, HTML attributes are rendered on the custom element. With the function, pass them in `attributes` (`src` and `private` are reserved):
+
+```twig
+<twig:Turbo:Stream:From topics="chat" id="chat-stream" data-turbo-permanent />
+{{ turbo_stream_from('chat', attributes: {id: 'chat-stream', 'data-controller': 'chat-status'}) }}
+```
+
+The `subscribe` option grants a private stream source more topics than the ones it listens to. It takes the same values as `topics` and requires `private`:
+
+```twig
+<twig:Turbo:Stream:From topics="chat" private :subscribe="['chat', 'news']" />
+{{ turbo_stream_from('news', private: true, subscribe: ['chat', 'news']) }}
+```
+
+When the authorization cookie of a private source cannot be created for the page's domain, `turbo.mercure.ignore_cookie_domain_errors: true` renders nothing and logs a warning instead of failing.
+
+With the Mercure protocol 1.0 (`protocol_version: '1.0'`, the MercureBundle default since 0.6), subscribing to every entity of a class uses a URL Pattern (`:id`) instead of a URI Template (`{id}`). Since Symfony UX 3.6+, `turbo_stream_from()` handles this for you.
 
 ---
 
@@ -509,14 +554,11 @@ Turbo.session.drive = false;
 if (Turbo.session.drive) { /* ... */ }
 ```
 
-### Turbo.navigator
+### Programmatic Form Submission
 
 ```javascript
-// Get current location
-Turbo.navigator.location;
-
-// Programmatic form submission
-Turbo.navigator.submitForm(formElement);
+// Turbo intercepts it like a click on the submit button (validation included)
+formElement.requestSubmit();
 ```
 
 ### Turbo.renderStreamMessage()
