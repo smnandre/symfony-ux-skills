@@ -1,21 +1,19 @@
 ---
 name: turbo
-description: 'Hotwire Turbo for Symfony UX -- SPA-like speed with zero JavaScript. Covers Drive (navigation), Frames (partial page sections), and Streams (multi-target updates). Use when building ajax navigation, lazy-loaded sections, inline editing, pagination without reload, modals from the server, flash messages via streams, or real-time updates via Mercure/SSE. Code triggers: turbo-frame, turbo-stream, data-turbo-frame, data-turbo, data-turbo-action, turbo-stream-source, TurboStreamResponse, <twig:Turbo:Frame>, <twig:Turbo:Stream:*>, <twig:Turbo:Stream:From>, turbo_stream_from, turbo:before-fetch-request. Also trigger when the user asks "how to update part of the page without reload", "how to make navigation feel like SPA", "how to lazy-load a section", "how to do inline editing", "how to push real-time updates from server", "how to use Mercure with Turbo". Do NOT trigger for client-side JS behavior (use stimulus), server-rendered reactive components (use live-component), or reusable static UI (use twig-component).'
+description: 'Symfony UX Turbo: Turbo Frames for partial navigation and form submissions, Turbo Streams for multiple updates and Mercure broadcasts, and Turbo Drive for links and forms. Use for turbo-frame, turbo-stream, twig:Turbo, TurboFrame, TurboStreamResponse, turbo_stream_from and #[Broadcast].'
 license: MIT
 metadata:
-  author: Simon Andre
-  email: smn.andre@gmail.com
+  author: Simon André
   url: https://smnandre.dev
-  version: "1.2.0"
 ---
 
 # Turbo
 
-Hotwire Turbo provides SPA-like speed with server-rendered HTML. No JavaScript to write. Three components work together:
+Hotwire Turbo provides SPA-like speed with server-rendered HTML, and leaves the JavaScript to the library. Three components work together:
 
-- **Drive** -- Automatic AJAX navigation for all links and forms (zero config)
-- **Frames** -- Scoped navigation that updates only one section of the page
-- **Streams** -- Server-pushed DOM mutations (append, replace, remove, etc.)
+- **Drive**: Automatic AJAX navigation for all links and forms (zero config)
+- **Frames**: Scoped navigation that updates only one section of the page
+- **Streams**: Server-pushed DOM mutations (append, replace, remove, etc.)
 
 ## Decision Tree
 
@@ -33,7 +31,7 @@ Need to update the page?
 composer require symfony/ux-turbo
 ```
 
-That's it. Turbo Drive is active immediately -- all links and forms become AJAX.
+That's it. Turbo Drive is active immediately: all links and forms become AJAX.
 
 ## Turbo Drive
 
@@ -121,7 +119,7 @@ Navigate the entire page from within a frame:
 
 ### Frame with Form
 
-Forms inside frames submit and update within that frame:
+Forms inside frames submit and update within that frame. For invalid POSTs, see the [form validation response examples](references/patterns.md#form-validation-errors).
 
 ```html
 <turbo-frame id="search-results">
@@ -205,7 +203,7 @@ Use `targets` (plural) with a CSS selector to affect multiple elements:
 
 ### Twig Component Syntax for Streams
 
-You can use `<twig:Turbo:Stream:*>` components instead of raw HTML:
+Use the `<twig:Turbo:Stream:*>` components instead of raw HTML:
 
 ```twig
 <twig:Turbo:Stream:Append target="#comments">
@@ -237,13 +235,17 @@ public function create(Request $request): Response
     $this->em->persist($message);
     $this->em->flush();
 
-    // Return stream response for Turbo requests
-    $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+    // Only Turbo asks for the stream format: other clients get a redirect
+    if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
+        $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
 
-    return $this->render('message/create.stream.html.twig', [
-        'message' => $message,
-        'count' => $count,
-    ]);
+        return $this->render('message/create.stream.html.twig', [
+            'message' => $message,
+            'count' => $this->messages->count([]),
+        ]);
+    }
+
+    return $this->redirectToRoute('message_index', status: Response::HTTP_SEE_OTHER);
 }
 ```
 
@@ -270,27 +272,51 @@ You can also use the `TurboStreamResponse` helper or `TurboStream` helper method
 
 ### Detect Frame Request
 
-Since Symfony UX 3.1+, use the `TurboFrame` service:
+Since Symfony UX 3.1+, inject the `TurboFrame` service instead of reading the `Turbo-Frame` header by hand:
 
 ```php
 use Symfony\UX\Turbo\TurboFrame;
 
-public function show(TurboFrame $turboFrame, int $id): Response
+#[Route('/task/{id}', name: 'app_task_show', methods: ['GET'])]
+public function show(TurboFrame $turboFrame, Task $task): Response
 {
     if ($turboFrame->isFrameRequest()) {
-        $frameId = $turboFrame->getRequestId();
-        // Return only the frame content (or a full page -- Turbo extracts the frame)
+        $frameId = $turboFrame->getRequestId(); // e.g. "task_details"
+        // Render a partial response (or a full page -- Turbo extracts the frame)
     }
 
-    return $this->render('page/show.html.twig');
+    return $this->render('task/show.html.twig', ['task' => $task]);
 }
 ```
 
-In Twig, use `turbo_is_frame_request()` and `turbo_frame_request_id()`. To skip the full page layout in frame responses, see the minimal frame layout in [references/api.md](references/api.md#minimal-frame-layout).
+The same check is available in Twig:
+
+```twig
+{% if turbo_is_frame_request() %}
+    <p>Frame ID: {{ turbo_frame_request_id() }}</p>
+{% endif %}
+```
+
+To skip the full page layout in frame responses, extend `@Turbo/layouts/frame.html.twig`: see [references/api.md](references/api.md#minimal-frame-layout).
 
 ### Mercure Broadcasts (Real-time)
 
-Requires `symfony/mercure-bundle`, a Mercure hub and a Doctrine entity. Push changes to all connected browsers via SSE:
+Requires `symfony/mercure-bundle` and a Mercure hub. Push changes to all connected browsers via SSE. Since Symfony UX 3.1+, subscribe a page with `<twig:Turbo:Stream:From>` (requires `symfony/ux-twig-component`) or the `turbo_stream_from()` function, which renders a `<turbo-mercure-stream-source>` element:
+
+```twig
+{# Subscribe to a string topic #}
+<twig:Turbo:Stream:From topics="chat" />
+
+{# Private topic (sends credentials with the EventSource) #}
+<twig:Turbo:Stream:From topics="chat" private />
+
+{# Same thing with the function #}
+{{ turbo_stream_from('chat', private: true) }}
+```
+
+Publish to that topic from a controller with `HubInterface::publish(new Update('chat', $html))`, where `$html` is a rendered stream template.
+
+To broadcast Doctrine entity changes, add `#[Broadcast]` and subscribe to the entity or its class:
 
 ```php
 // src/Entity/Message.php
@@ -298,17 +324,21 @@ namespace App\Entity;
 
 use Symfony\UX\Turbo\Attribute\Broadcast;
 
+#[ORM\Entity]
 #[Broadcast]
 class Message
 {
-    // Entity changes broadcast automatically to subscribed clients
+    // Creations, updates and deletions are broadcast automatically
 }
 ```
 
-Since Symfony UX 3.1+, subscribe with `<twig:Turbo:Stream:From>` (requires `symfony/ux-twig-component`) or `turbo_stream_from()`:
+Subscribe to one entity or to the whole class:
 
 ```twig
-{# Subscribe to the updates of every Message entity #}
+{# Updates of one entity #}
+{{ turbo_stream_from(message) }}
+
+{# Every entity of the class (escape the backslashes) #}
 <twig:Turbo:Stream:From topics="App\\Entity\\Message" />
 
 <div id="messages">
@@ -317,7 +347,7 @@ Since Symfony UX 3.1+, subscribe with `<twig:Turbo:Stream:From>` (requires `symf
 ```
 
 - `#[Broadcast]` publishes to a topic derived from the entity class and id: subscribe with the class name (double the backslashes), or with an entity for that entity's updates only (`{{ turbo_stream_from(message) }}`).
-- Each change renders `templates/broadcast/Message.stream.html.twig`: it must define the `create`, `update` and `remove` blocks, and receives `entity`, `id` and `action` (no `message` variable).
+- Each change renders `templates/broadcast/Message.stream.html.twig`: it must define the `create`, `update` and `remove` blocks, and receives `entity`, `id`, `action` and the `#[Broadcast]` options.
 - For updates you publish yourself with `HubInterface::publish()`, subscribe to the same topic: `<twig:Turbo:Stream:From topics="chat" />`.
 
 ## Common Patterns
@@ -380,15 +410,28 @@ Since Symfony UX 3.1+, subscribe with `<twig:Turbo:Stream:From>` (requires `symf
 
 **Streams are for side effects.** Use Streams when a single action needs to update multiple unrelated parts of the page. If you're only updating one section, a Frame is simpler.
 
-**Stimulus complements Turbo.** Turbo handles navigation and server communication. Stimulus handles client-side behavior (animations, toggles, clipboard). They work together -- Stimulus controllers survive Turbo Frame swaps within their scope, and reconnect properly on Drive navigation.
+**Stimulus complements Turbo.** Turbo handles navigation and server communication. Stimulus handles client-side behavior (animations, toggles, clipboard). They work together: Stimulus controllers survive Turbo Frame swaps within their scope, and reconnect properly on Drive navigation.
 
 ## References
 
+- [Symfony UX package page](https://ux.symfony.com/turbo) ([Markdown summary](https://ux.symfony.com/turbo.md)) · [`symfony/ux-turbo` on Packagist](https://packagist.org/packages/symfony/ux-turbo).
+- For Drive, Frames, Streams and Symfony broadcasting, see the [Symfony UX Turbo documentation](https://symfony.com/bundles/ux-turbo).
+- For frame targeting and navigation attributes, see the [Hotwire Turbo Frames reference](https://turbo.hotwired.dev/reference/frames).
 - **Full API** (Drive events, Frame attributes, Stream actions, Mercure): [references/api.md](references/api.md)
 - **Patterns** (forms, modals, search, pagination, infinite scroll): [references/patterns.md](references/patterns.md)
 - **Gotchas** (caching issues, form handling, Stimulus integration): [references/gotchas.md](references/gotchas.md)
 
+### Demos
+
+- Package page: [Drive navigation and form submission](https://ux.symfony.com/turbo#drive), [Frames to-do list](https://ux.symfony.com/turbo#frames), [Streams chat](https://ux.symfony.com/turbo#turbo-streams).
+- [Infinite scroll with Turbo Streams](https://ux.symfony.com/demos/turbo/infinite-scroll) and [infinite scroll with lazy Turbo Frames](https://ux.symfony.com/demos/turbo/infinite-scroll-2).
+- [Upload with Turbo](https://ux.symfony.com/demos/upload/turbo) submits a gallery from a Frame and appends it with a Stream.
+- [UX Inspector](https://ux.symfony.com/inspector#demo) shows Turbo Frames and tracks their activity.
+
 ## See Also
 
-- **UX Map** works inside Turbo Frames. The map Stimulus controller reconnects properly on frame swaps.
-- **UX Icons** are inline SVG and survive Turbo Drive navigation and Frame swaps with no special handling.
+- **ux-notify**: Mercure pushes native OS notifications instead of page updates
+- **ux-native**: Hotwire Native apps built on Turbo
+- **ux-pagination**: paginate inside a `<turbo-frame>` to update only the results
+- **ux-map**: maps reconnect after frame swaps
+- **ux-icons**: inline SVG icons survive Drive navigation and frame swaps
