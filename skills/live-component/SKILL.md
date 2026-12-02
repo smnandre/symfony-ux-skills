@@ -173,11 +173,11 @@ Bind inputs to writable LiveProps. When the input changes, the component re-rend
 ### Validation Modifiers
 
 ```twig
-{# Only re-render when input meets criteria #}
+{# Only update the model when input meets criteria #}
 <input data-model="min_length(3)|search">
 <input data-model="max_length(100)|bio">
-<input data-model="min_value(0)|quantity">
-<input data-model="max_value(999)|price">
+<input type="number" data-model="min_value(0)|quantity">
+<input type="number" data-model="max_value(999)|price">
 ```
 
 ## LiveAction
