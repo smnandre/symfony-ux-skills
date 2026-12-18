@@ -117,7 +117,7 @@ ux_native:
 
 ## Navigating After a Form
 
-Inside the app, a form opened as a modal should close and refresh the list under it, instead of loading the next page in the modal. Since Symfony UX 3.7+, `NativeNavigator` redirects the app to a historical location that Hotwire Native 1.2+ intercepts, and a browser to a regular page:
+Inside the app, a form opened as a modal should close and refresh the list under it, instead of loading the next page in the modal. `NativeNavigator` redirects the app to a historical location that Hotwire Native 1.2+ intercepts, and a browser to a regular page:
 
 ```yaml
 # config/routes/ux_native.yaml

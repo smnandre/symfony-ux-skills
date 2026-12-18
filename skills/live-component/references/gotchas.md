@@ -488,7 +488,7 @@ The request checksum changed in the 3.x security fixes. A page rendered before t
 
 ### `noRender()` Keeps the Old HTML
 
-Since Symfony UX 3.8+, `LiveResponse::noRender()` skips the template. A prop shown in the template keeps its old value on the page.
+`LiveResponse::noRender()` skips the template. A prop shown in the template keeps its old value on the page.
 
 ```php
 // WRONG: {{ count }} still shows the old value

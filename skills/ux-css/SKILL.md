@@ -11,7 +11,7 @@ metadata:
 
 A `css()` Twig function inspired by Panda CSS: pass a hash of styles, get atomic class names built from your design tokens. The bundle writes the matching rules to one file, `var/ux_css/styles.css`. Styles are validated when Twig compiles the template, so a typo is a Twig error with the template line, also caught by `lint:twig` and `cache:warmup`. PHP writes the CSS, with zero Node.js tooling.
 
-Since Symfony UX 3.7+. The package is **experimental**: its API may still change.
+The package is **experimental**: its API may still change.
 
 ```twig
 <div class="{{ css({ p: 'md', color: 'fg', _hover: { color: 'primary' }, md: { p: 'lg' } }) }}">
@@ -138,7 +138,7 @@ In a multi-stage Docker build, copy `var/ux_css/styles.css` from the PHP stage b
 
 ## Variants with cva()
 
-Since Symfony UX 3.8+, `cva()` describes a component's variants with style hashes, like Panda CSS `cva()`:
+`cva()` describes a component's variants with style hashes, like Panda CSS `cva()`:
 
 ```twig
 {# templates/components/Button.html.twig #}
@@ -159,11 +159,11 @@ Since Symfony UX 3.8+, `cva()` describes a component's variants with style hashe
 </button>
 ```
 
-The config must be readable at compile time; the chosen variants can come from runtime props. Hashes merge before generating classes, so the last value of each property wins (`lg` gives `px_5` alone). A caller can override per property with `<twig:Button class="{{ css({ px: 'md' }) }}">` (requires `symfony/ux-twig-component` 3.8+).
+The config must be readable at compile time; the chosen variants can come from runtime props. Hashes merge before generating classes, so the last value of each property wins (`lg` gives `px_5` alone). A caller can override per property with `<twig:Button class="{{ css({ px: 'md' }) }}">` (requires `symfony/ux-twig-component`).
 
 ## css() Returns a Class List
 
-Since Symfony UX 3.8+, `css()` returns a `Symfony\UX\Css\CssClassList`, printed as a string. Append an empty string wherever a plain string is required:
+`css()` returns a `Symfony\UX\Css\CssClassList`, printed as a string. Append an empty string wherever a plain string is required:
 
 ```twig
 {{ html_classes(css({ p: 'md' }) ~ '', { active: isActive }) }}

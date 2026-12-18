@@ -29,7 +29,7 @@ Requires StimulusBundle. With Encore: `npm install --force`, then restart `npm r
 | No Symfony Form | Ajax endpoint | `AutocompleterInterface` service + Stimulus controller |
 | Free tags | Create items | `TextType` with `'autocomplete' => true` and `create` |
 
-Since Symfony UX 3.5+, the package works with any data source: `#[AsAutocompleteField]`, `AutocompleteChoiceType`, `AutocompleterInterface`, the `ux_autocomplete` route and `max_options`.
+The package works with any data source: `#[AsAutocompleteField]`, `AutocompleteChoiceType`, `AutocompleterInterface`, the `ux_autocomplete` route and `max_options`.
 
 ## Local (All Options in the Page)
 
@@ -164,7 +164,7 @@ $resolver->setDefaults([
 | `filter_query` | `null` | Entity fields; full control of the search, replaces `searchable_fields` and `max_results` |
 | `security` | `false` | Ajax fields: a role or a callable |
 | `extra_options` | `[]` | Ajax fields |
-| `preferred_choices` | | Since 3.7: listed first in Ajax results; entities only for entity fields |
+| `preferred_choices` | | Listed first in Ajax results; entities only for entity fields |
 
 Texts (`loading_more_text`, `no_results_found_text`, `no_more_results_text`) are translated in the `AutocompleteBundle` domain. See [references/api.md](references/api.md) for the full reference, autocompleters, the JSON format and Stimulus values.
 

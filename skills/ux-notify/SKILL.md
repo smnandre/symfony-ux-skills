@@ -147,7 +147,7 @@ notify:
     mercure_hub: mercure.hub.default     # Mercure hub service ID
 ```
 
-Since Symfony UX 3.6+, Notify follows the hub's `protocol_version` (MercureBundle 0.6 defaults to `1.0`) and subscribes with `match` or `topic` accordingly.
+Notify follows the hub's `protocol_version` (MercureBundle 0.6 defaults to `1.0`) and subscribes with `match` or `topic` accordingly.
 
 ## Gotchas
 

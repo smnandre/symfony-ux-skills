@@ -121,7 +121,7 @@ ux_icons:
     iconify:
         enabled: true
         on_demand: true
-        auto_lock: false      # since 3.4: save on-demand icons to icon_dir when rendered (dev only)
+        auto_lock: false      # save on-demand icons to icon_dir when rendered (dev only)
         endpoint: 'https://api.iconify.design'
 
     # Silently ignore missing icons (renders nothing instead of throwing)
@@ -209,7 +209,7 @@ Each on-demand icon is saved to `assets/icons/` the first time it renders. Commi
 
 ### Custom Icon Finders
 
-Since Symfony UX 3.5+, provide icon names from any source to `ux:icons:lock` and cache warming. Autoconfiguration registers the service (tag `ux_icons.finder` otherwise):
+Provide icon names from any source to `ux:icons:lock` and cache warming. Autoconfiguration registers the service (tag `ux_icons.finder` otherwise):
 
 ```php
 use Symfony\UX\Icons\IconFinderInterface;
@@ -227,7 +227,7 @@ final class StatusIconFinder implements IconFinderInterface
 
 ### Cache Warming
 
-Since Symfony UX 3.6+, `cache:warmup` and `cache:clear` warm local icons. To also cache on-demand icons (HTTP requests to Iconify):
+`cache:warmup` and `cache:clear` warm local icons. To also cache on-demand icons (HTTP requests to Iconify):
 
 ```bash
 php bin/console ux:icons:warm-cache
@@ -254,7 +254,7 @@ Icons get `aria-hidden="true"` automatically unless they have an `aria-label`, `
 
 **For offline production, ship local icons.** Run `ux:icons:lock` before deployment, account for dynamic names with an icon finder or explicit imports, then set `iconify.on_demand: false` in production.
 
-**Rendered SVG is sanitized** (since Symfony UX 3.2+ and 2.36.1). Scripts, `<foreignObject>`, event handlers and unsafe `href` schemes are stripped from local and Iconify icons; `<style>` is kept.
+**Rendered SVG is sanitized.** Scripts, `<foreignObject>`, event handlers and unsafe `href` schemes are stripped from local and Iconify icons; `<style>` is kept.
 
 **Attributes cascade.** Default attributes from config < icon set attributes < per-icon attributes. Use `false` to remove a default attribute for a specific set or icon.
 

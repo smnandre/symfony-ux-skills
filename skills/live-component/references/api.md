@@ -550,7 +550,7 @@ Hooks and their arguments:
 | `loading.state:finished` | `(element)` |
 | `model:set` | `(model, value, component)` |
 
-Since Symfony UX 3.6+, in TypeScript, type a callback declared outside `on()` with `ComponentHooks`:
+In TypeScript, type a callback declared outside `on()` with `ComponentHooks`:
 
 ```typescript
 import type { ComponentHooks } from '@symfony/ux-live-component';
@@ -634,14 +634,14 @@ Or define the placeholder in the component template itself (ignored when `loadin
 
 ## LiveResponse
 
-Since Symfony UX 3.5+. Return it from a `LiveAction` or `LiveListener` called over POST; the default action and GET requests throw a `LogicException`:
+Return it from a `LiveAction` or `LiveListener` called over POST; the default action and GET requests throw a `LogicException`:
 
 | Method | Effect |
 |--------|--------|
 | `LiveResponse::downloadUrl(string $url)` | The browser downloads from that URL; the component re-renders. Preferred |
 | `LiveResponse::downloadFile(mixed $content, ?string $filename = null, ?string $contentType = null, ?int $size = null)` | Sends the file with the response. `$content`: string (contents, never a path), `\SplFileInfo` (filename and size deduced), resource or `\Closure` (streamed) |
 | `LiveResponse::remove()` | Disconnects the component and takes its root element off the page. The element carries `data-live-removing` while a CSS transition/animation runs |
-| `LiveResponse::noRender()` | Since Symfony UX 3.8+. Sends back the new props and events with an empty element: the page keeps its HTML until the next render. For state the template does not show; `data-model` fields still update in the browser, and children get new props only when the parent renders |
+| `LiveResponse::noRender()` | Sends back the new props and events with an empty element: the page keeps its HTML until the next render. For state the template does not show; `data-model` fields still update in the browser, and children get new props only when the parent renders |
 
 In a batch of actions, a download does not interrupt the batch; when several actions return a `LiveResponse`, the last one wins. The render is skipped only when every action of the batch returns `noRender()`.
 

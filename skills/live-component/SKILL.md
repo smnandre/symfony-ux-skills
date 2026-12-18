@@ -218,13 +218,13 @@ public function delete(#[LiveArg] int $id): void
 <button {{ live_action('delete', {id: item.id}) }}>Delete</button>
 <button {{ live_action('save', {}, {debounce: 300}) }}>Save</button>
 
-{# Since Symfony UX 3.6+: spread it into a Twig component tag #}
+{# Spread it into a Twig component tag #}
 <twig:Button {{ ...live_action('save') }}>Save</twig:Button>
 ```
 
 ### Downloads, Removal and Skipped Renders (LiveResponse)
 
-Since Symfony UX 3.5+, a `LiveAction` (or `LiveListener`) can return a `LiveResponse` instead of only re-rendering:
+A `LiveAction` (or `LiveListener`) can return a `LiveResponse` instead of only re-rendering:
 
 ```php
 use Symfony\UX\LiveComponent\LiveResponse;
@@ -238,7 +238,7 @@ public function export(UrlGeneratorInterface $urlGenerator): LiveResponse
 
 ```
 
-`LiveResponse::downloadFile($content, 'report.csv', 'text/csv')` sends the content itself when no URL can serve it, and `LiveResponse::remove()` takes the component off the page (see [references/api.md](references/api.md#liveresponse)). Downloads keep the component state and re-render it. `remove()` disconnects the component; style `[data-live-removing]` to animate it out. Since Symfony UX 3.8+, `LiveResponse::noRender()` updates the state without rendering the template, for an action that changes nothing visible (mark as read, save a draft).
+`LiveResponse::downloadFile($content, 'report.csv', 'text/csv')` sends the content itself when no URL can serve it, and `LiveResponse::remove()` takes the component off the page (see [references/api.md](references/api.md#liveresponse)). Downloads keep the component state and re-render it. `remove()` disconnects the component; style `[data-live-removing]` to animate it out. `LiveResponse::noRender()` updates the state without rendering the template, for an action that changes nothing visible (mark as read, save a draft).
 
 The default action and GET requests reject a `LiveResponse` with a `LogicException`: return it from a `LiveAction` or `LiveListener` called over POST.
 
@@ -266,7 +266,7 @@ Show visual feedback during AJAX re-renders:
 <span data-loading="delay(300)|show">Loading...</span>
 ```
 
-Since Symfony UX 3.1+, while a request is running, the root element also carries `aria-busy="true"`. Style it directly, and assistive technologies announce the busy region:
+While a request is running, the root element also carries `aria-busy="true"`. Style it directly, and assistive technologies announce the busy region:
 
 ```twig
 <div {{ attributes.defaults({class: 'aria-busy:opacity-50'}) }}>   {# Tailwind #}

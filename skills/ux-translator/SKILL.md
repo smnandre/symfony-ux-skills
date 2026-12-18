@@ -79,7 +79,7 @@ The locale is the first one found in:
 1. the `locale` option of `createTranslator()`;
 2. `<html data-symfony-ux-translator-locale="{{ app.request.locale }}">` (Symfony format, `de_AT`);
 3. `<html lang="{{ app.request.locale|replace({'_': '-'}) }}">` (W3C format, `de-AT`);
-4. the `defaultLocale` option, since Symfony UX 3.7+ (the dump exports `framework.default_locale`);
+4. the `defaultLocale` option (the dump exports `framework.default_locale`);
 5. `en`.
 
 Change it at runtime with `setLocale()`; read it with `getLocale()`:
@@ -109,7 +109,7 @@ Enable it in development or tests to catch keys missing from the dump.
 
 ## Dumping
 
-Translations are dumped on cache warmup. Since Symfony UX 3.1+, refresh only the JavaScript translations with:
+Translations are dumped on cache warmup. Refresh only the JavaScript translations with:
 
 ```bash
 php bin/console ux:translator:warm-cache

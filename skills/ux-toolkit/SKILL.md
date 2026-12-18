@@ -1,6 +1,6 @@
 ---
 name: ux-toolkit
-description: 'Symfony UX Toolkit: install editable Twig buttons, dialogs and forms from Shadcn UI, Flowbite or Bootstrap kits. Use for ux:install, --kit, recipe dependencies, CSS setup, copied TwigComponents and Stimulus controllers, ux_toolkit configuration and custom kits.'
+description: 'Symfony UX Toolkit: install editable Twig buttons, dialogs and forms from Shadcn UI, Flowbite, daisyUI or Bootstrap kits. Use for ux:install, --kit, recipe dependencies, CSS setup, copied TwigComponents and Stimulus controllers, ux_toolkit config and custom kits.'
 license: MIT
 metadata:
   author: Simon André
@@ -11,7 +11,7 @@ metadata:
 
 Install UI components the way Shadcn UI does: `ux:install` copies a recipe's Twig components and Stimulus controllers into your project, and from then on the code is yours to edit. Nothing stays in `vendor/`: the code, and its updates, are yours.
 
-Since Symfony UX 3.7+, the Toolkit follows the Symfony BC promise for the `ux:install` arguments and options, the `ux_toolkit` configuration and the manifest format. Recipe content itself can change between versions.
+The Toolkit follows the Symfony BC promise for the `ux:install` arguments and options, the `ux_toolkit` configuration and the manifest format. Recipe content itself can change between versions.
 
 ## Installation
 
@@ -33,9 +33,13 @@ php bin/console ux:install dialog -k shadcn -f      Overwrite changed files with
 | Kit (`--kit`) | Styling | Recipes |
 |---------------|---------|---------|
 | `shadcn` | Tailwind CSS 4, Shadcn UI "Nova" | 64 components, 26 blocks (login, signup, sidebar) |
-| `flowbite-4` | Tailwind CSS 4, Flowbite v4 | 22 components |
+| `flowbite-5` | Tailwind CSS 4, Flowbite v5 | 57 components (navbar, sidebar, datepicker...) |
+| `flowbite-4` | Tailwind CSS 4, Flowbite v4 | 22 components, all also in `flowbite-5` |
+| `daisyui-5` | Tailwind CSS 4, daisyUI v5 plugin | 56 components (modal, drawer, menu, steps...) |
 | `bootstrap` | Bootstrap 5.3 | 25 components |
-| `common` | Unstyled helpers | 7 components (clipboard, post-link, logout-link...) |
+| `common` | Unstyled helpers | 8 components (clipboard, post-link, password-strength...) |
+
+Every kit is a valid starting point: use the one the developer prefers or wants to try. With Flowbite already in the app, pick the kit of its major version, since its commands pin `flowbite@^5` or `flowbite@^4`.
 
 Full recipe lists and the CSS setup of each kit: [references/kits.md](references/kits.md).
 
@@ -49,7 +53,7 @@ php bin/console ux:install dialog --kit=shadcn
 2. An identical existing file is skipped. A changed file prompts for overwrite, after a `git diff` when git is available; `--force` overwrites.
 3. A "Next steps" section lists the packages to install. **The command installs none of them**: run the printed `composer require ...` and `importmap:require ...` (or `npm install ...`) yourself. It always lists the kit's global packages, even when they are already installed.
 
-Run it from the project root: files go to `--destination`, which defaults to the current directory. In a non-interactive shell, pass both the recipe and `--kit`, and add `--force` to replace changed files (they are skipped otherwise).
+Run it from the project root: files go to `--destination`, which defaults to the current directory. A file that a symbolic link would lead out of `--destination` (a symlinked `templates/components`, for instance) stops the install before any file is written. In a non-interactive shell, pass both the recipe and `--kit`, and add `--force` to replace changed files (they are skipped otherwise).
 
 ## Kit Setup (once per project)
 
@@ -72,7 +76,7 @@ composer require twig/extra-bundle twig/html-extra tales-from-a-dev/twig-tailwin
    and the @layer base rules from the kit's INSTALL.md */
 ```
 
-Copy the theme block from `kits/shadcn/INSTALL.md` or the [Shadcn UI kit page](https://ux.symfony.com/toolkit/kits/shadcn). The block defines the tokens used by the recipes, including `--background`, `--primary` and `--radius`. For the other kits, see the [Flowbite and Bootstrap setup](references/kits.md).
+Copy the theme block from `kits/shadcn/INSTALL.md` or the [Shadcn UI kit page](https://ux.symfony.com/toolkit/kits/shadcn). The block defines the tokens used by the recipes, including `--background`, `--primary` and `--radius`. For the other kits, see the [Flowbite, daisyUI and Bootstrap setup](references/kits.md).
 
 ## Using the Components
 
@@ -114,7 +118,7 @@ The same pattern gives `alert_dialog_trigger_attrs`, `tooltip_trigger_attrs` and
 
 ## Configuration
 
-Since Symfony UX 3.7+, choose where files go, and optionally namespace them:
+Choose where files go, and optionally namespace them:
 
 ```yaml
 # config/packages/ux_toolkit.yaml
@@ -154,7 +158,7 @@ Manifest keys, placeholders and naming rules: [references/kits.md](references/ki
 
 - [Symfony UX package page](https://ux.symfony.com/toolkit) ([Markdown summary](https://ux.symfony.com/toolkit.md)) · [`symfony/ux-toolkit` on Packagist](https://packagist.org/packages/symfony/ux-toolkit).
 - Try the [Toolkit component demo](https://ux.symfony.com/toolkit#demo).
-- The [UI kit catalog](https://ux.symfony.com/kits) links to the recipe previews for [Bootstrap](https://ux.symfony.com/toolkit/kits/bootstrap), [Common](https://ux.symfony.com/toolkit/kits/common), [daisyUI](https://ux.symfony.com/toolkit/kits/daisyui-5), [Flowbite](https://ux.symfony.com/toolkit/kits/flowbite-4) and [Shadcn UI](https://ux.symfony.com/toolkit/kits/shadcn).
+- The [UI kit catalog](https://ux.symfony.com/kits) links to the recipe previews for [Bootstrap](https://ux.symfony.com/toolkit/kits/bootstrap), [Common](https://ux.symfony.com/toolkit/kits/common), [daisyUI](https://ux.symfony.com/toolkit/kits/daisyui-5), [Flowbite](https://ux.symfony.com/toolkit/kits/flowbite-5) and [Shadcn UI](https://ux.symfony.com/toolkit/kits/shadcn).
 - For installing recipes, choosing kits and configuring target paths, see the [Symfony UX Toolkit documentation](https://symfony.com/bundles/ux-toolkit).
 - **Kits** (recipe lists, per-kit CSS setup, helper packages, manifest format, custom kits): [references/kits.md](references/kits.md)
 

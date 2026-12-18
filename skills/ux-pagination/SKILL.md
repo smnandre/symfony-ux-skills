@@ -11,7 +11,7 @@ metadata:
 
 One lazy, request-aware API to paginate arrays, Doctrine ORM and DBAL queries, and custom data sources. It validates `?page=` and `?cursor=`, keeps the current filters in every link, and renders accessible `<nav>` markup with real links, served as plain HTML.
 
-Since Symfony UX 3.5+. The package is **experimental**: its API may still change.
+The package is **experimental**: its API may still change.
 
 ## Installation
 

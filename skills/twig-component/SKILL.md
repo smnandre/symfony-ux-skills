@@ -135,7 +135,7 @@ Prefix a prop with `:` to pass a Twig expression instead of a string literal.
 {# Pass an expression #}
 <twig:UserList :users="users|filter(u => u.active)" />
 
-{# Since Symfony UX 3.7+: shorthand when the variable has the prop's name #}
+{# Shorthand when the variable has the prop's name #}
 <twig:Alert :message />   {# same as :message="message" #}
 ```
 
@@ -240,7 +240,7 @@ If consumer attributes are lost or duplicate a default, check the [attribute mer
 
 ### Attribute Values
 
-Since Symfony UX 3.5+, attributes render through `html_attr()` from `twig/html-extra`, exactly like a plain Twig template:
+Attributes render through `html_attr()` from `twig/html-extra`, exactly like a plain Twig template:
 
 | Value | Renders |
 |-------|---------|
@@ -256,7 +256,7 @@ Since Symfony UX 3.5+, attributes render through `html_attr()` from `twig/html-e
 
 ## Sharing State With provide / inject
 
-Since Symfony UX 3.1+, pass values from a parent to deeply nested descendants without forwarding props through every level:
+Pass values from a parent to deeply nested descendants without forwarding props through every level:
 
 ```twig
 {# templates/components/Tabs.html.twig #}
@@ -281,10 +281,10 @@ Values flow top-down only, `inject()` reads the nearest ancestor (never the curr
 ## Dynamic Component Names
 
 ```twig
-{# Since Symfony UX 3.5+, HTML syntax: the is attribute #}
+{# HTML syntax: the is attribute #}
 <twig:component is="{{ componentName }}" type="success" />
 
-{# Since Symfony UX 3.4+, Twig syntax: wrap the expression in parentheses #}
+{# Twig syntax: wrap the expression in parentheses #}
 {% component (prefix ~ i) %}{% endcomponent %}
 ```
 
