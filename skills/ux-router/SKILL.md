@@ -11,7 +11,7 @@ metadata:
 
 Generate the URLs of your Symfony routes in JavaScript, with the same result as the `path()` and `url()` Twig functions. Exposed routes are dumped to `var/routes/`; with TypeScript, route names and parameters are type-checked.
 
-Since Symfony UX 3.6+. The package is **experimental**: its API may still change.
+The package is **experimental**: its API may still change.
 
 Prefer passing URLs from Twig (a Stimulus value, a `data-*` attribute) when a controller needs one or two fixed URLs. Reach for UX Router when JavaScript builds URLs from data it only knows at runtime.
 

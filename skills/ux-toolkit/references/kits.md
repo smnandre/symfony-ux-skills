@@ -32,7 +32,7 @@ In `assets/styles/app.css`: `@import 'tailwindcss'`, the two imports (`../vendor
 
 **Button props:** `variant` (default, secondary, destructive, outline, ghost, link), `size` (default, xs, sm, lg, icon, icon-xs, icon-sm, icon-lg), `as` (button, a).
 
-**Extra packages:** calendar and date-picker need `twig/intl-extra`; carousel needs `embla-carousel` and `embla-carousel-autoplay`. Since Symfony UX 3.6+, `select` is a custom `Select:*` component (use `native-select` for a native element), and toasts are `Sonner:Toast`. Since Symfony UX 3.8+, `Dialog:Content` is a native `<dialog closedby="any">` opened with `command` / `commandfor`.
+**Extra packages:** calendar and date-picker need `twig/intl-extra`; carousel needs `embla-carousel` and `embla-carousel-autoplay`. `select` is a custom `Select:*` component (use `native-select` for a native element), and toasts are `Sonner:Toast`. `Dialog:Content` is a native `<dialog closedby="any">` opened with `command` / `commandfor`.
 
 ---
 
@@ -125,7 +125,7 @@ Recipes list these as Composer dependencies; `ux:install` prints them.
 | `html_cva()`, `html_classes()`, `html_attr_type()` | `twig/html-extra` + `twig/extra-bundle` | Variants, conditional classes, Stimulus attribute merging |
 | `tailwind_classes`, `tailwind_merge` | `tales-from-a-dev/twig-tailwind-extra` | Merging Tailwind classes so the caller's classes win |
 | `<twig:ux:icon>` | `symfony/ux-icons` | `lucide:` icons (Shadcn UI), `flowbite:` icons |
-| Anonymous components, `provide()` / `inject()` | `symfony/ux-twig-component` ^3.5 | Every recipe |
+| Anonymous components, `provide()` / `inject()` | `symfony/ux-twig-component` | Every recipe |
 
 ---
 
@@ -165,7 +165,7 @@ Recipes list these as Composer dependencies; `ux:install` prints them.
     },
     "dependencies": {
         "recipe": ["badge"],
-        "composer": ["symfony/ux-twig-component:^3.5"],
+        "composer": ["symfony/ux-twig-component"],
         "npm": ["@floating-ui/dom@^1.7.0"],
         "importmap": ["@floating-ui/dom"]
     }
@@ -173,7 +173,7 @@ Recipes list these as Composer dependencies; `ux:install` prints them.
 ```
 
 - `type` (`component` or `block`) and `name` are required. `version-added` is optional.
-- `copy-files` maps a source path to a destination; the only placeholders are `%COMPONENTS_DIR%` and `%CONTROLLERS_DIR%` (since Symfony UX 3.7+), paths stay inside the kit (`..` is refused), and destinations stay out of `.git` directories.
+- `copy-files` maps a source path to a destination; the only placeholders are `%COMPONENTS_DIR%` and `%CONTROLLERS_DIR%`, paths stay inside the kit (`..` is refused), and destinations stay out of `.git` directories.
 - Recipes are the folders holding a `manifest.json` directly under the kit; their folder name is the install name, and `dependencies.recipe` uses folder names too.
 - A `README.md` per recipe documents it. Props are documented with `## <type> <description>` lines inside `{% props %}`, blocks with `{##- description -#}`.
 

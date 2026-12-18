@@ -11,7 +11,7 @@ metadata:
 
 Render responsive images: `srcset`, `sizes`, `loading`, dimensions and a layout `style`, with every transformation delegated to a URL-based image provider. Without decoding or resizing anything itself, the package lets you switch providers and keep your templates.
 
-Since Symfony UX 3.6+. The package is **experimental**: its API may still change.
+The package is **experimental**: its API may still change.
 
 ## Installation
 

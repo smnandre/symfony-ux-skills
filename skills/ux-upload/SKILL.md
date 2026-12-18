@@ -11,7 +11,7 @@ metadata:
 
 Upload files in the background before a Symfony Form is submitted. Users select, drop or paste files, follow progress, pause and resume, and fix other fields' validation errors while their files stay uploaded. `UploadType` replaces `FileType` and returns an `UploadedFile` that extends HttpFoundation's, so `move()` keeps working.
 
-Since Symfony UX 3.8+. The package is **experimental**: its API may still change.
+The package is **experimental**: its API may still change.
 
 ## Installation
 

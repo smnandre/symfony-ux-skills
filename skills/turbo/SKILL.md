@@ -272,7 +272,7 @@ You can also use the `TurboStreamResponse` helper or `TurboStream` helper method
 
 ### Detect Frame Request
 
-Since Symfony UX 3.1+, inject the `TurboFrame` service instead of reading the `Turbo-Frame` header by hand:
+Inject the `TurboFrame` service instead of reading the `Turbo-Frame` header by hand:
 
 ```php
 use Symfony\UX\Turbo\TurboFrame;
@@ -301,7 +301,7 @@ To skip the full page layout in frame responses, extend `@Turbo/layouts/frame.ht
 
 ### Mercure Broadcasts (Real-time)
 
-Requires `symfony/mercure-bundle` and a Mercure hub. Push changes to all connected browsers via SSE. Since Symfony UX 3.1+, subscribe a page with `<twig:Turbo:Stream:From>` (requires `symfony/ux-twig-component`) or the `turbo_stream_from()` function, which renders a `<turbo-mercure-stream-source>` element:
+Requires `symfony/mercure-bundle` and a Mercure hub. Push changes to all connected browsers via SSE. Subscribe a page with `<twig:Turbo:Stream:From>` (requires `symfony/ux-twig-component`) or the `turbo_stream_from()` function, which renders a `<turbo-mercure-stream-source>` element:
 
 ```twig
 {# Subscribe to a string topic #}

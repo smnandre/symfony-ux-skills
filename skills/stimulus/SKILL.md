@@ -178,7 +178,7 @@ export default class extends Controller {
 }
 ```
 
-Place the comment at the top level of the file (before or after the imports). If a minifier strips comments, use the preserved form `/*! stimulusFetch: 'lazy' */`, detected since Symfony UX 3.3+. For third-party controllers, set `"fetch": "lazy"` in `assets/controllers.json`.
+Place the comment at the top level of the file (before or after the imports). If a minifier strips comments, use the preserved form `/*! stimulusFetch: 'lazy' */`. For third-party controllers, set `"fetch": "lazy"` in `assets/controllers.json`.
 
 ## Symfony / Twig Integration
 
@@ -204,7 +204,7 @@ Twig helpers exist for complex cases or when generating attributes programmatica
 <button {{ stimulus_action('search', 'submit') }}>
 ```
 
-From PHP (form types, for instance), autowire `StimulusHelper` (since Symfony UX 3.5+):
+From PHP (form types, for instance), autowire `StimulusHelper`:
 
 ```php
 use Symfony\UX\StimulusBundle\Helper\StimulusHelper;
@@ -229,7 +229,7 @@ StimulusBundle works with three asset systems. Controllers live in `assets/contr
 |----------|-------|
 | AssetMapper (default) | Nothing to add: Flex wires `assets/stimulus_bootstrap.js` |
 | Webpack Encore | Install `@symfony/stimulus-bridge` yourself (`npm install --save-dev @symfony/stimulus-bridge`) |
-| Reprise (Vite / Rsbuild, experimental, since Symfony UX 3.3+) | Point the plugin at `controllers.json`, then start the app with `@symfony/reprise/stimulus` |
+| Reprise (Vite / Rsbuild, experimental) | Point the plugin at `controllers.json`, then start the app with `@symfony/reprise/stimulus` |
 
 ```javascript
 // vite.config.js (Reprise)

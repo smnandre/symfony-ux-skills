@@ -57,18 +57,6 @@ Attributes render through `html_attr()`, so values follow HTML rules:
 
 Tests asserting on rendered component HTML must use these outputs.
 
-### From `cva()` to `html_cva()`
-
-The `cva()` Twig function was removed in UX 3.0. Use `html_cva()` from `twig/html-extra`, with named arguments and snake_case keys:
-
-```twig
-{# WRONG #}
-{% set alert = cva({base: 'alert', defaultVariants: {size: 'md'}}) %}
-
-{# RIGHT #}
-{% set alert = html_cva(base: 'alert', default_variants: {size: 'md'}) %}
-```
-
 ### Rendering Attributes on the Wrong Element
 
 ```twig

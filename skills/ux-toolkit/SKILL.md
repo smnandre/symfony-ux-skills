@@ -11,7 +11,7 @@ metadata:
 
 Install UI components the way Shadcn UI does: `ux:install` copies a recipe's Twig components and Stimulus controllers into your project, and from then on the code is yours to edit. Nothing stays in `vendor/`: the code, and its updates, are yours.
 
-Since Symfony UX 3.7+, the Toolkit follows the Symfony BC promise for the `ux:install` arguments and options, the `ux_toolkit` configuration and the manifest format. Recipe content itself can change between versions.
+The Toolkit follows the Symfony BC promise for the `ux:install` arguments and options, the `ux_toolkit` configuration and the manifest format. Recipe content itself can change between versions.
 
 ## Installation
 
@@ -53,7 +53,7 @@ php bin/console ux:install dialog --kit=shadcn
 2. An identical existing file is skipped. A changed file prompts for overwrite, after a `git diff` when git is available; `--force` overwrites.
 3. A "Next steps" section lists the packages to install. **The command installs none of them**: run the printed `composer require ...` and `importmap:require ...` (or `npm install ...`) yourself. It always lists the kit's global packages, even when they are already installed.
 
-Run it from the project root: files go to `--destination`, which defaults to the current directory. Since 3.9.1, a file that a symbolic link would lead out of `--destination` (a symlinked `templates/components`, for instance) stops the install before any file is written. In a non-interactive shell, pass both the recipe and `--kit`, and add `--force` to replace changed files (they are skipped otherwise).
+Run it from the project root: files go to `--destination`, which defaults to the current directory. A file that a symbolic link would lead out of `--destination` (a symlinked `templates/components`, for instance) stops the install before any file is written. In a non-interactive shell, pass both the recipe and `--kit`, and add `--force` to replace changed files (they are skipped otherwise).
 
 ## Kit Setup (once per project)
 
@@ -118,7 +118,7 @@ The same pattern gives `alert_dialog_trigger_attrs`, `tooltip_trigger_attrs` and
 
 ## Configuration
 
-Since Symfony UX 3.7+, choose where files go, and optionally namespace them:
+Choose where files go, and optionally namespace them:
 
 ```yaml
 # config/packages/ux_toolkit.yaml

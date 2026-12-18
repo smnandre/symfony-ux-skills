@@ -448,16 +448,6 @@ With an unknown class, wrong case or leading backslash, the topic silently stops
 
 Also check that the Mercure hub is running, and that the class is a Doctrine entity: only entities flushed by Doctrine are broadcast. If nothing changes in the page, check that the stream targets exist in the DOM (`message_{{ id }}` ↔ `id="message_{{ message.id }}"`): Turbo ignores actions on missing elements. A missing broadcast template or block does not fail silently: it throws when the entity is flushed.
 
-### `turbo_stream_listen()` Is Deprecated
-
-```twig
-{# WRONG: deprecated since Symfony UX 3.1; since Symfony UX 3.6, throws on a Mercure protocol 1.0 hub (the MercureBundle 0.6+ default) #}
-{{ turbo_stream_listen('App\\Entity\\Message') }}
-
-{# RIGHT: the component #}
-<twig:Turbo:Stream:From topics="App\\Entity\\Message" />
-```
-
 ### Private Stream Fails on Another Domain
 
 A private source needs an authorization cookie for the page's domain. Rendering fails when that cookie cannot be created, unless you opt out: Set `turbo.mercure.ignore_cookie_domain_errors: true` to render nothing and log a warning instead.
@@ -478,7 +468,7 @@ A private source needs an authorization cookie for the page's domain. Rendering 
 
 ### Keeping the Connection Across Pages
 
-Each page opens its own connection to the hub. Since Symfony UX 3.7+, keep it open across Turbo Drive visits with an `id` and `data-turbo-permanent`:
+Each page opens its own connection to the hub. Keep it open across Turbo Drive visits with an `id` and `data-turbo-permanent`:
 
 ```twig
 <twig:Turbo:Stream:From topics="chat" id="chat-stream" data-turbo-permanent />

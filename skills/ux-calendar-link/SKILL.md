@@ -11,7 +11,7 @@ metadata:
 
 Generate "Add to calendar" links from a PHP event object: Google Calendar, Outlook.com, Office 365, and an iCalendar (`.ics`) file for Apple Calendar, Outlook desktop, Thunderbird and native clients, as plain links.
 
-Since Symfony UX 3.1+. The package is **experimental**: its API may still change.
+The package is **experimental**: its API may still change.
 
 ## Installation
 
@@ -56,7 +56,7 @@ return $this->render('event/show.html.twig', ['event' => $event]);
 | `allDay` | `bool` | Date-only event |
 | `recurrence` | `?CalendarRecurrence` | RRULE |
 | `reminders` | `list<CalendarReminder>` | VALARM |
-| `uid` | `?Uuid` | Since 3.5: stable ICS `UID`; derived from the event content when omitted |
+| `uid` | `?Uuid` | Stable ICS `UID`; derived from the event content when omitted |
 
 Invalid input throws `Symfony\UX\CalendarLink\Exception\InvalidArgumentException`.
 

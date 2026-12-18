@@ -11,7 +11,7 @@ metadata:
 
 A development panel injected into your pages. It lists the Stimulus controllers, LiveComponents and Turbo frames on the page, shows their state (values, targets, props, models, frame sources...), and traces their activity (actions, renders, fetches, stream actions).
 
-Since Symfony UX 3.6+. The package is **experimental**: its API may still change. Install it in the `dev` environment.
+The package is **experimental**: its API may still change. Install it in the `dev` environment.
 
 ## Installation
 
