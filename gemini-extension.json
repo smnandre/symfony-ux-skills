@@ -1,5 +1,5 @@
 {
   "name": "symfony-ux-skills",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "description": "AI agent skills for the Symfony UX 3.x frontend stack: Stimulus, Turbo, TwigComponent, LiveComponent and the UX packages (Icons, Map, Autocomplete, Upload, Translator, Pagination, Image, CSS, CalendarLink, Router, Inspector, Chart.js, Notify, Native, Toolkit)."
 }

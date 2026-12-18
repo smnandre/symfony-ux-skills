@@ -17,7 +17,7 @@ These skills target Symfony UX 3.x. Before recommending an API in an existing pr
 
 Use the API supported by the project. If a feature requires a newer package, state the minimum version and offer an approach compatible with the installed version where possible. Check how the project loads assets before suggesting setup commands.
 
-If the current documentation differs from the installed package, use the installed source to verify signatures and defaults. For changes in the 3.8.1 release, see the [Symfony UX 3.8.1 release notes](https://github.com/symfony/ux/releases/tag/v3.8.1).
+If the current documentation differs from the installed package, use the installed source to verify signatures and defaults. For changes in the 3.9.1 release, see the [Symfony UX 3.9.1 release notes](https://github.com/symfony/ux/releases/tag/v3.9.1).
 
 ## Choose a package
 

@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <a href="https://ux.symfony.com/"><img alt="Version" src="https://img.shields.io/badge/Version-3.8-1DB6FE?labelColor=18181b"></a>
+  <a href="https://ux.symfony.com/"><img alt="Version" src="https://img.shields.io/badge/Version-3.9-1DB6FE?labelColor=18181b"></a>
   <a href="#codex"><img alt="ChatGPT" src="https://img.shields.io/badge/ChatGPT-%E2%9C%93-9b6cf0?labelColor=18181b"></a>
   <a href="#gemini-cli"><img alt="Gemini" src="https://img.shields.io/badge/Gemini-%E2%9C%93-e056e0?labelColor=18181b"></a>
   <a href="#claude-code"><img alt="Claude" src="https://img.shields.io/badge/Claude-%E2%9C%93-ee6a44?labelColor=18181b"></a>
@@ -15,7 +15,7 @@ UX](https://ux.symfony.com).
 
 Each skill gives your coding agent package-specific guidance, examples and references, loaded only when a request needs them ([Agent Skills](https://agentskills.io/specification) standard).
 
-Versions follow Symfony UX releases. These skills target **Symfony UX 3.8**.
+Versions follow Symfony UX releases. These skills target **Symfony UX 3.9**.
 
 ## Skills
 
