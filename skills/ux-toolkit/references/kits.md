@@ -3,7 +3,8 @@
 ## Contents
 
 - [Shadcn UI](#shadcn-ui)
-- [Flowbite v4](#flowbite-v4)
+- [Flowbite v5 and v4](#flowbite-v5-and-v4)
+- [daisyUI v5](#daisyui-v5)
 - [Bootstrap](#bootstrap)
 - [Common](#common)
 - [Helper Packages](#helper-packages)
@@ -35,21 +36,48 @@ In `assets/styles/app.css`: `@import 'tailwindcss'`, the two imports (`../vendor
 
 ---
 
-## Flowbite v4
+## Flowbite v5 and v4
 
-`--kit=flowbite-4`. Tailwind CSS 4 with the Flowbite v4 design. Kit packages: npm `flowbite`; importmap `flowbite`, `flowbite/dist/flowbite.min.css`.
+`--kit=flowbite-5` or `--kit=flowbite-4`. Tailwind CSS 4 with the Flowbite design of that major version. Kit packages (`flowbite-5`): npm `flowbite@^5`; importmap `flowbite@^5`, `flowbite/dist/flowbite.min.css@^5`. The `flowbite-4` kit pins `^4` the same way. Both kits share the `flowbite` package, so an app uses one of them.
 
-**Setup.** Tailwind as above, then `php bin/console importmap:require flowbite` (or `npm install flowbite`). In `app.css`: `@import 'tailwindcss'`, `@source "../vendor/flowbite"` (`../../node_modules/flowbite` with Encore), the dark `@custom-variant`, and the `@theme` and `.dark` token blocks from `kits/flowbite-4/INSTALL.md`. Import `flowbite` in `assets/app.js`.
+**Setup.** Tailwind as above, then `php bin/console importmap:require flowbite@^5` (or `npm install flowbite@^5`; `@^4` for `flowbite-4`). In `app.css`: `@import 'tailwindcss'`, `@source "../vendor/flowbite"` (`../../node_modules/flowbite` with Encore), the dark `@custom-variant`, and the `@theme` and `.dark` token blocks from `kits/flowbite-5/INSTALL.md` (or `kits/flowbite-4/INSTALL.md`). Import `flowbite` in `assets/app.js`.
 
-**Components (22):** alert, avatar, badge, button, button-group, card, checkbox, dropdown, indicator, input, kbd, label, modal, pagination, radio, select, skeleton, spinner, table, tabs, textarea, toggle.
+**Components, `flowbite-5` (57):** accordion, alert, avatar, badge, banner, bottom-navigation, breadcrumb, button, button-group, card, carousel, chat-bubble, checkbox, clipboard, collapse, datepicker, device-mockup, drawer, dropdown, file-input, floating-label, footer, gallery, indicator, input, jumbotron, kbd, label, list-group, mega-menu, modal, navbar, number-input, pagination, phone-input, popover, progress, qr-code, radio, range, rating, search-input, select, sidebar, skeleton, speed-dial, spinner, stepper, table, tabs, textarea, timeline, timepicker, toast, toggle, tooltip, video.
 
-**Button props:** `variant` (brand, secondary, tertiary, success, danger, warning, dark, ghost, outline, outline-brand, outline-success, outline-danger, outline-warning), `size` (default, xs, sm, lg, xl, icon, icon-xs, icon-sm), `shape` (rounded, pill). The modal controller is `flowbite-modal`, and triggers spread `{{ ...modal_trigger_attrs }}`.
+**Components, `flowbite-4` (22):** alert, avatar, badge, button, button-group, card, checkbox, dropdown, indicator, input, kbd, label, modal, pagination, radio, select, skeleton, spinner, table, tabs, textarea, toggle.
+
+**Button props** (both kits): `variant` (brand, secondary, tertiary, success, danger, warning, dark, ghost, outline, outline-brand, outline-success, outline-danger, outline-warning), `size` (default, xs, sm, lg, xl, icon, icon-xs, icon-sm), `shape` (rounded, pill). The modal controller is `flowbite-modal`, and triggers spread `{{ ...modal_trigger_attrs }}`; `flowbite-5` adds `drawer_trigger_attrs`, `popover_trigger_attrs`, `tooltip_trigger_attrs` and more on the same pattern.
+
+---
+
+## daisyUI v5
+
+`--kit=daisyui-5`. Tailwind CSS 4 with daisyUI v5, a Tailwind plugin that adds semantic classes (`btn`, `card`, `modal`) and themes. The kit declares no global package, so `ux:install` never prints daisyUI: set it up yourself.
+
+**Setup.** With Encore: `npm install daisyui@^5`, then `@import 'tailwindcss';` and `@plugin 'daisyui';` in `app.css`. With AssetMapper and the TailwindBundle (standalone Tailwind, no `node_modules`), download the plugin file and load it relatively:
+
+```bash
+curl -sLo assets/styles/daisyui.mjs https://github.com/saadeghi/daisyui/releases/download/v5.8.1/daisyui.mjs
+```
+
+```css
+/* assets/styles/app.css */
+@import 'tailwindcss';
+@source not './daisyui{,*}.mjs';
+@plugin './daisyui.mjs';
+```
+
+Commit `daisyui.mjs`; download a newer v5 release to upgrade. Themes follow the browser (`light` / `dark`); force one with `<html data-theme="dark">`.
+
+**Components (56):** accordion, alert, avatar, badge, breadcrumbs, button, card, carousel, chat, checkbox, collapse, countdown, diff, divider, dock, drawer, dropdown, fab, fieldset, file-input, filter, footer, hero, indicator, input, join, kbd, label, link, list, loading, mask, megamenu, menu, modal, navbar, otp, progress, radial-progress, radio, range, rating, select, skeleton, stack, stat, status, steps, swap, table, tabs, textarea, timeline, toast, toggle, tooltip.
+
+**Button props:** `color` (default, neutral, primary, secondary, accent, info, success, warning, error), `variant` (default, outline, dash, soft, ghost, link), `size` (xs, sm, md, lg, xl), `shape` (default, square, circle), `wide`, `block`, `as` (button, a). Modal, drawer, dropdown and tooltip triggers spread `{{ ...modal_trigger_attrs }}`, `{{ ...drawer_trigger_attrs }}`, `{{ ...dropdown_trigger_attrs }}` and `{{ ...tooltip_trigger_attrs }}`.
 
 ---
 
 ## Bootstrap
 
-`--kit=bootstrap`. Bootstrap 5.3, with its own CSS. Kit packages: npm `bootstrap@^5.3.0`; importmap `bootstrap`, `bootstrap/dist/css/bootstrap.min.css`.
+`--kit=bootstrap`. Bootstrap 5.3, with its own CSS. Kit packages: npm `bootstrap@^5.3.9`; importmap `bootstrap`, `bootstrap/dist/css/bootstrap.min.css`.
 
 **Setup.**
 
@@ -73,13 +101,14 @@ import 'bootstrap';
 
 `--kit=common`. Unstyled helpers for any design system, mostly Stimulus behaviors, ready to use with zero global setup.
 
-**Components (7):**
+**Components (8):**
 
 | Recipe | Usage | Needs |
 |--------|-------|-------|
 | `clipboard` | `data-controller="clipboard"`: copy a value or an element's text, with copied feedback | |
 | `closeable` | `data-controller="closeable"`: remove the element on dismiss, optionally after a delay | |
 | `logout-link` | `<twig:LogoutLink>Logout</twig:LogoutLink>` | `symfony/security-bundle`, a POST logout route with CSRF |
+| `password-strength` | `data-controller="password-strength"` around an `input` target: scores 0 to 4 like the `PasswordStrength` constraint, drives `meter` and `label` targets, `minScore` makes weaker passwords invalid | |
 | `password-visibility` | Show / hide a password input (controller only) | |
 | `post-link` | `<twig:PostLink href="..." csrfTokenId="..." method="DELETE" confirm="...">`: a link submitted as a form (`method` defaults to `POST`, others are spoofed with `_method`) | `symfony/security-csrf`, a `csrf-protection` Stimulus controller |
 | `sortable` | `data-controller="sortable"` (controller only) | `sortablejs` |
@@ -112,13 +141,16 @@ Recipes list these as Composer dependencies; `ux:install` prints them.
     "homepage": "https://github.com/acme/ui-kit",
     "dependencies": {
         "composer": ["twig/html-extra:^3.24.0"],
-        "importmap": ["acme-ui/dist/acme.css"],
-        "npm": ["acme-ui"]
+        "importmap": ["acme-ui@^2", "acme-ui/dist/acme.css@^2"],
+        "npm": ["acme-ui@^2"]
+    },
+    "copy-files": {
+        "assets/fonts/": "assets/fonts/"
     }
 }
 ```
 
-`name`, `description`, `license` and `homepage` (a URL) are required; `color`, `icon` and `dependencies` are optional. An `INSTALL.md` next to it documents the setup.
+`name`, `description`, `license` and `homepage` (a URL) are required; `color`, `icon`, `dependencies` and `copy-files` are optional. Kit `copy-files` ship kit-global files (fonts, for instance): `ux:install` copies them with every recipe of the kit, with the same rules and prompts as recipe files. An `importmap` or `npm` entry can carry a version constraint after `@`, printed as is in the "Next steps" commands. An `INSTALL.md` next to it documents the setup.
 
 **Recipe `<folder>/manifest.json`** (schema `schema-kit-recipe-v1.json`):
 
@@ -141,7 +173,7 @@ Recipes list these as Composer dependencies; `ux:install` prints them.
 ```
 
 - `type` (`component` or `block`) and `name` are required. `version-added` is optional.
-- `copy-files` maps a source path to a destination; the only placeholders are `%COMPONENTS_DIR%` and `%CONTROLLERS_DIR%` (since Symfony UX 3.7+), and paths stay inside the kit (`..` is refused).
+- `copy-files` maps a source path to a destination; the only placeholders are `%COMPONENTS_DIR%` and `%CONTROLLERS_DIR%` (since Symfony UX 3.7+), paths stay inside the kit (`..` is refused), and destinations stay out of `.git` directories.
 - Recipes are the folders holding a `manifest.json` directly under the kit; their folder name is the install name, and `dependencies.recipe` uses folder names too.
 - A `README.md` per recipe documents it. Props are documented with `## <type> <description>` lines inside `{% props %}`, blocks with `{##- description -#}`.
 
